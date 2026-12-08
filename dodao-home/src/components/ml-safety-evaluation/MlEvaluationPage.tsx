@@ -3,6 +3,7 @@ import LoopingVideo from '@/components/home/DoDAOHome/components/LoopingVideo';
 import { PdfDownload as SharedPdfDownload, RoleFlow, SimVsRealShots } from '@/components/home/DoDAOHome/components/ServicePageParts';
 import { ActionLink, SectionIntro } from '@/components/home/DoDAOHome/components/SiteUi';
 import {
+  ArrowRightIcon,
   CheckCircleIcon,
   ClipboardDocumentCheckIcon,
   CpuChipIcon,
@@ -31,6 +32,7 @@ import {
   traceRows,
   trialsExample,
 } from './mlEvaluationContent';
+import { clips as sampleClips, SAMPLE_PAGE_PATH } from './sampleEvaluationContent';
 
 function PdfDownload({ onViewport = false }: { onViewport?: boolean }) {
   return <SharedPdfDownload pdf={ML_EVAL_PDF} label="Download the overview" onViewport={onViewport} />;
@@ -239,6 +241,41 @@ function Packages() {
             <PackageCard key={pkg.id} pkg={pkg} />
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Link to the sample evaluation: the three packages run end to end on our own robot cell. */
+function SampleEvaluationBand() {
+  return (
+    <section className="dodao-light bg-bg pb-24 sm:pb-28">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <a
+          href={SAMPLE_PAGE_PATH}
+          className="group grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl bg-viewport p-6 ring-1 ring-border transition hover:shadow-lg hover:shadow-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:p-8 lg:grid-cols-12"
+        >
+          <div className="overflow-hidden rounded-2xl lg:col-span-6">
+            <LoopingVideo
+              src={sampleClips.stopAndResume.src}
+              poster={sampleClips.stopAndResume.poster}
+              label={sampleClips.stopAndResume.label}
+              className="block aspect-video w-full object-cover"
+            />
+          </div>
+          <div className="lg:col-span-6">
+            <p className="text-sm font-medium text-accent">Sample evaluation</p>
+            <h3 className="font-display mt-2 text-3xl font-semibold text-on-viewport">See all three packages run on a real system</h3>
+            <p className="mt-3 text-[0.95rem] leading-7 text-on-viewport/80">
+              An ML hand detector that stops a robot arm, taken from technical file to test report: the gap list, the sealed-set results and 450 injected
+              faults.
+            </p>
+            <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-link">
+              See the sample evaluation
+              <ArrowRightIcon className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+            </span>
+          </div>
+        </a>
       </div>
     </section>
   );
@@ -479,6 +516,7 @@ export default function MlEvaluationPage() {
       <TheGap />
       <WhereWeFit />
       <Packages />
+      <SampleEvaluationBand />
       <Traceability />
       <HowItRuns />
       <Safeguards />

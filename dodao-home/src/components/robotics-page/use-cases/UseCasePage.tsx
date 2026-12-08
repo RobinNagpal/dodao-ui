@@ -209,6 +209,28 @@ export default function UseCasePage({ useCase }: { useCase: UseCase }) {
         </div>
       </section>
 
+      {/* Related work built on this use case */}
+      {useCase.related && (
+        <section className="bg-bg pt-24">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <a
+              href={useCase.related.href}
+              className="group flex flex-col gap-6 rounded-3xl bg-primary p-7 text-primary-text transition hover:shadow-lg hover:shadow-primary/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:p-9 lg:flex-row lg:items-center lg:justify-between"
+            >
+              <div className="max-w-3xl">
+                <p className="text-sm font-medium text-primary-text/80">{useCase.related.kicker}</p>
+                <h2 className="font-display mt-2 text-2xl font-semibold sm:text-3xl">{useCase.related.title}</h2>
+                <p className="mt-3 text-base leading-7 text-primary-text/90">{useCase.related.description}</p>
+              </div>
+              <span className="inline-flex flex-none items-center gap-1.5 text-sm font-semibold">
+                {useCase.related.label}
+                <ArrowRightIcon className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </a>
+          </div>
+        </section>
+      )}
+
       {/* More use cases */}
       <section className="bg-bg py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

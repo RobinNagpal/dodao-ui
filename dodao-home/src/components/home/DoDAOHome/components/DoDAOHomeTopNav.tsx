@@ -8,6 +8,7 @@ import {
   XMarkIcon,
   CodeBracketIcon,
   ChartBarIcon,
+  ClipboardDocumentCheckIcon,
   CpuChipIcon,
   LifebuoyIcon,
   ShieldCheckIcon,
@@ -110,6 +111,12 @@ const notifiedBodyItems: MenuItem[] = [
     description: 'ML testing for EU Machinery Regulation assessments, as your subcontractor.',
     href: '/ml-safety-evaluation',
     icon: ScaleIcon,
+  },
+  {
+    name: 'Sample evaluation: a lab robot cell',
+    description: 'All three packages run end to end on a real ML safety function.',
+    href: '/ml-safety-evaluation/sample-evaluation',
+    icon: ClipboardDocumentCheckIcon,
   },
 ];
 
