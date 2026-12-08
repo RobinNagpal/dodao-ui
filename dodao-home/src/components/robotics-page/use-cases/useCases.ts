@@ -45,6 +45,8 @@ export type UseCase = {
   next: string[];
   /** Slugs of the robotics capability areas this use case draws on. */
   relatedAreas: string[];
+  /** Optional link to related work built on this use case, shown above "More use cases". */
+  related?: { kicker: string; title: string; description: string; href: string; label: string };
 };
 
 export const useCases: UseCase[] = [
@@ -159,6 +161,14 @@ export const useCases: UseCase[] = [
       'Moving the arm with a learned policy such as π0.5, trained on the recordings of this run',
     ],
     relatedAreas: ['perception', 'manipulation', 'learning'],
+    related: {
+      kicker: 'Safety on this cell',
+      title: 'We also added an ML safety function to this cell, and tested it',
+      description:
+        'A ceiling camera and a hand detector slow or stop the arm when a technician reaches in. We tested it the way a notified body would ask, from technical file to test report.',
+      href: '/ml-safety-evaluation/sample-evaluation',
+      label: 'See the sample evaluation',
+    },
   },
   {
     slug: 'test-tube-pouring',
