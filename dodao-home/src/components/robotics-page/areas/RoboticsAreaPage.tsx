@@ -227,9 +227,9 @@ export default function RoboticsAreaPage({ area }: { area: RoboticsArea }) {
       <section className="bg-bg pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionIntro title="See it in our use cases" />
-          <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {sortedUseCases.map((useCase, index) => (
-              <li key={useCase.slug} className={index === sortedUseCases.length - 1 ? 'sm:col-span-2 lg:col-span-1' : ''}>
+          <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {sortedUseCases.map((useCase) => (
+              <li key={useCase.slug}>
                 <UseCaseCard useCase={useCase} />
               </li>
             ))}

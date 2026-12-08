@@ -213,9 +213,9 @@ export default function UseCasePage({ useCase }: { useCase: UseCase }) {
       <section className="bg-bg py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <SectionIntro title="More use cases" />
-          <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {otherUseCases.map((other) => (
-              <li key={other.slug}>
+          <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {otherUseCases.map((other, index) => (
+              <li key={other.slug} className={index === otherUseCases.length - 1 ? 'sm:col-span-2 lg:col-span-1' : ''}>
                 <UseCaseCard useCase={other} />
               </li>
             ))}
