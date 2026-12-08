@@ -11,9 +11,9 @@ export default function UseCases() {
           title="Use cases"
           lead="Tasks we have built end to end, in physics simulation with models of real arms, grippers and sensors. Each one shows the full run and how we built it."
         />
-        <ul className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {useCases.map((useCase, index) => (
-            <li key={useCase.slug} className={index === useCases.length - 1 ? 'sm:col-span-2 lg:col-span-1' : ''}>
+        <ul className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {useCases.map((useCase) => (
+            <li key={useCase.slug}>
               <UseCaseCard useCase={useCase} />
             </li>
           ))}

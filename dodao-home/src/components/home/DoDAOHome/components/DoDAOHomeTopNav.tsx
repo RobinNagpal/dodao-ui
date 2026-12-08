@@ -74,6 +74,7 @@ const roboticsAreas: MenuItem[] = [
 ];
 
 const useCaseIcons: Record<string, MenuItem['icon']> = {
+  'centrifuge-loading': ScaleIcon,
   'test-tube-pouring': FunnelIcon,
   'tube-uncapping': ArrowPathIcon,
   'glass-racking': BeakerIcon,

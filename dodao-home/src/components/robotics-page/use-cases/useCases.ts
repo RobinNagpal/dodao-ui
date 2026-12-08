@@ -3,10 +3,10 @@
  *
  * Used by the use case pages at `/robotics/use-cases/[slug]`, the homepage
  * "Use cases" section, the top nav and the footer. Facts come from the
- * project notes in robotics-lab-project (v1 pouring, v2 capping) and
- * robot-arm-projects (glass racking), read November 2026. On purpose, the
- * pages name the frameworks and the approach but leave out training data
- * sizes and success rates.
+ * project notes in robotics-lab-project (v1 pouring, v2 capping, v3 centrifuge
+ * loading) and robot-arm-projects (glass racking), read November and December
+ * 2026. On purpose, the pages name the frameworks and the approach but leave
+ * out training data sizes and success rates.
  *
  * Media lives in `public/robotics/use-cases/<slug>/`: `demo.mp4` (the captioned
  * demo), `demo-poster.jpg` (its first frame) and `card.jpg` (a clean still
@@ -48,6 +48,118 @@ export type UseCase = {
 };
 
 export const useCases: UseCase[] = [
+  {
+    slug: 'centrifuge-loading',
+    name: 'Loading a centrifuge',
+    summary: 'One arm weighs every sample, plans a balanced load, fills a water tube for any sample without a partner, and loads the rotor.',
+    sector: 'Lab automation',
+    simulator: 'MuJoCo',
+    title: 'A robot that loads a centrifuge and keeps it balanced',
+    lead: 'A centrifuge that is loaded unevenly shakes, can break and can hurt someone, so a person checks the balance before every run. Here one UR5e does the whole job: it finds the tubes, weighs each sample, works out which hole each tube goes in, fills a water tube for any sample without a partner, loads the rotor and reports how well it is balanced.',
+    videoAlt:
+      'A robot arm finds sample tubes with a camera, weighs each one on a lab balance, fills a water tube to match a sample, then slides every tube into the slanted holes of a centrifuge rotor and reports the balance',
+    setup: [
+      { label: 'Robot', value: 'One UR5e arm with a Robotiq 2F-85 gripper' },
+      { label: 'Simulation', value: 'MuJoCo, with a benchtop centrifuge, a lab balance and the liquid as small particles that can be weighed' },
+      { label: 'Sensing', value: 'Rack, rotor and wrist cameras, wrist force sensor and the balance’s reading' },
+      { label: 'Learned parts', value: 'Finding the tubes and telling what is in each (SAM 3)' },
+    ],
+    challenge: {
+      intro: 'Loading a centrifuge is a short job, but every run is different and one mistake can damage the machine.',
+      points: [
+        {
+          title: 'You cannot see the difference',
+          description:
+            'Tubes that can be paired differ by up to half a gram, and tubes that must not be paired differ by a few grams. They look the same. Only the balance can tell.',
+        },
+        {
+          title: 'The plan changes every run',
+          description:
+            'Two matching pairs go in opposite holes. Three equal tubes go a third of a circle apart. A sample with no partner needs a water tube filled to its exact weight. The robot has to choose.',
+        },
+        {
+          title: 'Pouring to a weight',
+          description: 'The water tube has to stop at the right weight, but water already in the air keeps falling after the arm tips back.',
+        },
+        {
+          title: 'A slanted, tight hole',
+          description:
+            'The rotor’s holes lean at 35° and leave less than a millimetre of room. Each tube must slide in straight along the slant, right next to the tubes already loaded.',
+        },
+      ],
+    },
+    steps: [
+      {
+        title: 'Find every tube',
+        description:
+          'A camera above the racks finds each tube. The robot tells samples (capped, with a coloured liquid) from water tubes and empty tubes, and notes each sample’s colour.',
+      },
+      {
+        title: 'Weigh each sample',
+        description: 'The arm stands each sample on the lab balance, waits for a steady reading and puts it back in its place.',
+      },
+      {
+        title: 'Plan the load',
+        description:
+          'From the weights alone, the robot decides which hole each tube goes in so the rotor balances, whether it needs water tubes, and the order to load them.',
+      },
+      {
+        title: 'Fill a water tube',
+        description:
+          'For a sample with no partner, the arm pours water into an empty tube on the balance in small bursts, reading the weight after each one until it matches. Then it screws a cap on.',
+      },
+      {
+        title: 'Load the rotor',
+        description: 'Each tube slides into its 35° hole along the slant. The wrist force sensor feels when the tube touches the bottom, and the arm lets go.',
+      },
+      {
+        title: 'Check and report',
+        description: 'A camera over the rotor checks that every tube is fully seated. The robot then reports the result, for example “Balanced: 0.30 g out”.',
+      },
+    ],
+    modelCall: {
+      question: 'Which steps needed a learned model?',
+      learned: [
+        'Finding each tube in the rack picture and telling what it holds (SAM 3)',
+        'Also tested: Google’s Gemini Robotics-ER, which named every tube correctly from the same pictures',
+        'Also tested: SmolVLA, a vision-language-action model that learns arm moves from recordings, trained for the weighing step',
+      ],
+      programmed: [
+        'The load plan, worked out with exact maths from the weights',
+        'Every arm motion: weighing, pouring and loading the rotor',
+        'Feeling for the bottom of each hole with the wrist force sensor, and the final check',
+      ],
+      howWeChose:
+        'The balance rule needs exact numbers, so the plan is plain maths, not a model guess. SAM 3 and Gemini Robotics-ER were both accurate at finding the tubes; SAM 3 runs on our own machines, so it is the one in the run. SmolVLA learned where to move but needs much more training to grip reliably, so the arm moves stay programmed for now. Those programmed runs also make the recordings to train larger models such as π0.5.',
+    },
+    decisions: [
+      {
+        title: 'The balance decides, not the camera',
+        description: 'Samples that look the same can weigh differently, so every plan is made from the balance’s readings, never from how full a tube looks.',
+      },
+      {
+        title: 'Only what a real robot can sense',
+        description:
+          'The robot works from camera pictures, its joint angles, the wrist force sensor and the balance’s display. The simulator’s own knowledge of the true weights is used only to grade the run.',
+      },
+      {
+        title: 'Pour a little, then read',
+        description: 'The arm pours in short bursts and tips back early, then reads the settled weight before the next burst, so it creeps up to the target.',
+      },
+      {
+        title: 'Check the work before reporting',
+        description:
+          'Before it reports, the robot looks at the rotor with a depth camera. A tube that is not fully seated is named in the report, not counted as done.',
+      },
+    ],
+    tools: ['MuJoCo', 'UR5e', 'Robotiq 2F-85', 'SAM 3', 'Gemini Robotics-ER', 'SmolVLA', 'LeRobot', 'Force/torque sensing', 'Python'],
+    next: [
+      'Closing and latching the lid, with the centrifuge placed within the arm’s reach',
+      'A smoother pour, so not a drop is spilled when filling small water tubes',
+      'Moving the arm with a learned policy such as π0.5, trained on the recordings of this run',
+    ],
+    relatedAreas: ['perception', 'manipulation', 'learning'],
+  },
   {
     slug: 'test-tube-pouring',
     name: 'Pouring between test tubes',
