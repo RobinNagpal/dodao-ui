@@ -2,6 +2,8 @@ import { prisma } from '@/prisma';
 import { CREDITS_PER_REPORT } from '@/types/credits';
 import { KoalaGainsSpaceId } from '@/types/koalaGainsConstants';
 import { GenerationRequestStatus } from '@/types/ticker-typesv1';
+import { purgeEtfEdgeCacheAwaited } from '@/utils/etf-cache-utils';
+import { purgeTickerEdgeCacheAwaited } from '@/utils/ticker-v1-cache-utils';
 import { sendReportResultEmail } from '@/utils/credits/report-result-email';
 import {
   chargeReportInStripe,
@@ -351,7 +353,44 @@ async function closeReportSpend(spend: OpenSpend, succeeded: boolean): Promise<v
     return;
   }
 
+  // Only a fully completed paid run clears the CloudFront copy, and before the
+  // email goes out so its link shows the new report. Admin, cron and nightly runs
+  // never get here (no ReportSpend) and stay tag-only — see cloudfront-cache-utils.ts.
+  if (succeeded) {
+    await purgePaidReportFromEdge(spend);
+  }
+
   await sendReportResultEmail(spend, succeeded);
+}
+
+/**
+ * Purges the CloudFront copy of the report a user just paid to regenerate: the
+ * main page, every sub-report page and their APIs (2 wildcard paths). Looks the
+ * stock / ETF up by `reportTargetId`, so the purge hits its current URL even if
+ * it was bought through an ETF alternative listing or the ticker has since moved
+ * exchange. Never throws: a failed purge only means the edge serves the old copy
+ * until its TTL runs out, and must not stop the result email.
+ */
+async function purgePaidReportFromEdge(spend: ReportSpend): Promise<void> {
+  try {
+    const target =
+      spend.reportKind === CreditReportKind.Stock
+        ? await prisma.tickerV1.findUnique({ where: { id: spend.reportTargetId }, select: { symbol: true, exchange: true } })
+        : await prisma.etf.findUnique({ where: { id: spend.reportTargetId }, select: { symbol: true, exchange: true } });
+    if (!target) {
+      return;
+    }
+
+    const result =
+      spend.reportKind === CreditReportKind.Stock
+        ? await purgeTickerEdgeCacheAwaited(target.symbol, target.exchange)
+        : await purgeEtfEdgeCacheAwaited(target.symbol, target.exchange);
+    if (result.status !== 'sent') {
+      console.warn('[credit-service] CloudFront was not purged for a paid run', spend.generationRequestId, result.status);
+    }
+  } catch (error) {
+    console.error('[credit-service] Purging the CloudFront copy of a paid run failed', spend.generationRequestId, error);
+  }
 }
 
 /** Pause before re-sending a charge, so a still-in-flight first attempt can finish. */
