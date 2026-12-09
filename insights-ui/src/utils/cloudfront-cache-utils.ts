@@ -14,10 +14,14 @@ import { waitUntil } from '@vercel/functions';
  * the bill. Automated writes instead rely on the edge's 6-day TTL to roll
  * over naturally, with the stocks/ETF/tariff sitemaps delaying `lastmod` by
  * 7 days (`sitemap-lastmod-utils.ts`) so the advertised date is never newer
- * than the content any edge cache serves. One sanctioned exception: a
- * one-shot 2-wildcard purge when an entity's FIRST generation completes
- * (see the save-callback pipelines), which un-pins the pre-generation thin
- * page CloudFront may have cached.
+ * than the content any edge cache serves. Two sanctioned exceptions, each a
+ * 2-wildcard purge of one stock/ETF: (1) when an entity's FIRST generation
+ * completes (see the save-callback pipelines), which un-pins the
+ * pre-generation thin page CloudFront may have cached; (2) when a user's PAID
+ * (credits) regeneration completes (`closeReportSpend` in
+ * `credits/credit-service.ts`), so the user sees the report they paid for.
+ * Admin- and cron-triggered regenerations stay tag-only — admins flush with
+ * the "Invalidate cache" action when they need to.
  *
  * For the flows that ARE allowed to purge: use alongside Next.js
  * `revalidateTag(...)` calls so the CloudFront edge cache for the affected URL

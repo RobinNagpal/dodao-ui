@@ -25,8 +25,9 @@ import { CloudFrontInvalidationResult, invalidateCloudFrontPaths, invalidateClou
  * (see `sitemap-lastmod-utils.ts`) so the advertised date is never newer than
  * the content any edge cache serves. Only the admin-facing
  * `revalidateAllTickerTags*` helpers (and the country/industry listing
- * helpers, which are low-volume), plus the one-shot first-generation purge in
- * `save-report-callback-utils.ts`, still purge CloudFront — as wildcards, 2-3
+ * helpers, which are low-volume), the one-shot first-generation purge in
+ * `save-report-callback-utils.ts`, and the purge when a user's paid (credits)
+ * regeneration completes (`credit-service.ts`), still purge CloudFront — as wildcards, 2-3
  * billable paths each. See `cloudfront-cache-utils.ts` for the cached
  * prefixes.
  */
@@ -38,15 +39,26 @@ const tickerApiBase = (ticker: string, exchange: string) => `/api/koala_gains/ti
 export const tickerAndExchangeTag = (t: string, exchange: string): `${typeof TICKER_EXCHANGE_TAG_PREFIX}${string}` =>
   `${TICKER_EXCHANGE_TAG_PREFIX}_${t.toUpperCase()}_${exchange.toUpperCase()}`;
 
+const tickerEdgePaths = (ticker: string, exchange: string): string[] => [`/stocks/${exchange}/${ticker}*`, `${tickerApiBase(ticker, exchange)}*`];
+
 /**
  * Purge the CloudFront edge for everything belonging to one ticker: its page
  * tree and its per-ticker API subtree. Two wildcard paths = 2 billable paths.
- * Reserved for admin actions and the one-shot first-generation purge — do NOT
- * call from per-save automated flows (see the file header).
+ * Reserved for admin actions, the one-shot first-generation purge and a
+ * completed paid (credits) run — do NOT call from per-save automated flows
+ * (see the file header).
  */
 export const purgeTickerEdgeCache = (ticker: string, exchange: string): void => {
-  invalidateCloudFrontPaths([`/stocks/${exchange}/${ticker}*`, `${tickerApiBase(ticker, exchange)}*`]);
+  invalidateCloudFrontPaths(tickerEdgePaths(ticker, exchange));
 };
+
+/**
+ * Awaited variant of `purgeTickerEdgeCache`, for callers that log or report the
+ * CloudFront outcome: the admin "Invalidate cache" action and the paid
+ * (credits) regeneration settle in `credit-service.ts`.
+ */
+export const purgeTickerEdgeCacheAwaited = (ticker: string, exchange: string): Promise<CloudFrontInvalidationResult> =>
+  invalidateCloudFrontPathsAwaited(tickerEdgePaths(ticker, exchange));
 
 export const revalidateTickerAndExchangeTag = (ticker: string, exchange: string) => {
   // Tag-only (no CloudFront purge): fired by automated pipelines — report saves
@@ -124,7 +136,7 @@ export const revalidateAllTickerTagsAwaited = async (ticker: string, exchange: s
   for (const category of Object.values(TickerAnalysisCategory)) {
     revalidateTag(tickerCategoryReportTag(ticker, exchange, category));
   }
-  return invalidateCloudFrontPathsAwaited([`/stocks/${exchange}/${ticker}*`, `${tickerApiBase(ticker, exchange)}*`]);
+  return purgeTickerEdgeCacheAwaited(ticker, exchange);
 };
 
 export const getStocksPageTag = (country: SupportedCountries) => `koalagains:${country}:stocks`;
