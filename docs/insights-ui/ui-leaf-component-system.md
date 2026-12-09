@@ -196,7 +196,8 @@ Rules for leaves:
 | `ScenarioOutlookBadge` | Probability / Direction / Timeframe scenario pills. |
 | `AppliedFilterChip` | Removable filter chip. |
 | `ToggleChip` | On/off filter chip (`aria-pressed`) with an optional count. |
-| `FloatingReportCta` | Pill pinned to the bottom centre of the viewport (portaled to `<body>`, tablet and up only, `z-[9]` under modals). A button (`onClick`, the stock/ETF "Get the latest analysis") or a link (`href`, the tariff chapter's import ↔ export switch); `icon` is `sparkles` / `forward` / `back`. Give phones an inline control instead. |
+| `FloatingReportCta` | Pill pinned to the bottom centre of the viewport (portaled to `<body>`, tablet and up only, `z-[9]` under modals). A button (`onClick`) or a link (`href`, the tariff chapter's import ↔ export switch); `icon` is `sparkles` / `forward` / `back`. Give phones an inline control instead. |
+| `StickyReportBar` | Report-freshness bar pinned to the top of the viewport (portaled to `<body>` with `usePortalTheme`, `z-[9]` under modals), sliding in/out on `visible`. Message + `RegenerateButton` + optional dismiss, with short phone variants. Used by `ReportGenerationControl` once the site navbar (`SITE_TOP_NAV_ID`) has scrolled away (`useScrolledPast`). |
 | `LinkMenu` | Labelled button (e.g. "Tools") that opens a short list of real links; Headless UI `Menu`, portaled. Keep an inline copy in the HTML where the links must be crawlable. |
 | `TextButton` | A `<button>` styled like `TextLink` for a small in-page action that isn't navigation (e.g. "Expand all" / "Collapse all"); dims when `disabled`. |
 | `ToggleSwitch` | Track-and-knob on/off switch with its label, for one setting that changes a whole table (e.g. "USMCA claimed"). The label wraps on narrow screens. |
