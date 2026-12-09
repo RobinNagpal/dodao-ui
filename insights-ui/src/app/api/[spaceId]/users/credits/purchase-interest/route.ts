@@ -1,7 +1,7 @@
-import { getAppConfigBoolean } from '@/lib/appConfig/appConfig';
 import { prisma } from '@/prisma';
 import { CreditPurchaseInterestSource, getCreditPack, RecordCreditPurchaseInterestRequest, RecordCreditPurchaseInterestResponse } from '@/types/credits';
 import { KoalaGainsSpaceId } from '@/types/koalaGainsConstants';
+import { areCreditPurchasesAvailable } from '@/utils/credits/stripe-client';
 import { withLoggedInUser } from '@dodao/web-core/api/helpers/middlewares/withErrorHandling';
 import { DoDaoJwtTokenPayload } from '@dodao/web-core/types/auth/Session';
 import { NextRequest } from 'next/server';
@@ -10,8 +10,9 @@ const SOURCES: ReadonlyArray<CreditPurchaseInterestSource> = ['credits-page', 'r
 const MAX_PAGE_PATH_LENGTH = 500;
 
 // POST /api/[spaceId]/users/credits/purchase-interest — records a "Buy" click made
-// while buying is switched off (App Settings → Payments), so admins can see the
-// demand they turned away. A click while buying is on is not interest; it is ignored.
+// while buying is unavailable (switched off in App Settings → Payments, or switched
+// on before the Stripe keys were set), so admins can see the demand they turned
+// away. A click while buying works is not interest; it is ignored.
 async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload): Promise<RecordCreditPurchaseInterestResponse> {
   const body = (await req.json()) as RecordCreditPurchaseInterestRequest;
 
@@ -23,7 +24,7 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
     throw new Error(`Unknown source: ${body.source}`);
   }
 
-  if (await getAppConfigBoolean('STRIPE_CREDIT_PURCHASES_ENABLED')) {
+  if (await areCreditPurchasesAvailable()) {
     return { recorded: false };
   }
 

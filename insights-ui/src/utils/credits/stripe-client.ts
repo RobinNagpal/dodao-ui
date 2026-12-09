@@ -1,4 +1,4 @@
-import { getAppConfigValue } from '@/lib/appConfig/appConfig';
+import { getAppConfigBoolean, getAppConfigValue } from '@/lib/appConfig/appConfig';
 import Stripe from 'stripe';
 
 // Rebuilt when the App Setting changes (e.g. a key rotated from the admin screen).
@@ -31,6 +31,34 @@ export async function getStripeClient(): Promise<Stripe> {
     cachedClient = { secretKey, client };
   }
   return cachedClient.client;
+}
+
+export interface CreditPurchaseState {
+  /** The admin switch (App Settings → Payments). Decides whether buy entry points are shown at all. */
+  enabled: boolean;
+  /** Switch on AND both Stripe keys set — a checkout can really be opened. */
+  checkoutReady: boolean;
+}
+
+/**
+ * The two answers behind "can a user buy credits?". The switch alone is not
+ * enough: turned on before the keys are set, Checkout would fail (no secret
+ * key) or take money that is never credited (no webhook secret). In that state
+ * the buy entry points stay visible (the switch is on), but a Buy click lands
+ * on the "buying is paused" modal and is recorded as purchase interest.
+ */
+export async function getCreditPurchaseState(): Promise<CreditPurchaseState> {
+  const [enabled, secretKey, webhookSecret] = await Promise.all([
+    getAppConfigBoolean('STRIPE_CREDIT_PURCHASES_ENABLED'),
+    getAppConfigValue('STRIPE_SECRET_KEY'),
+    getAppConfigValue('STRIPE_WEBHOOK_SECRET'),
+  ]);
+  return { enabled, checkoutReady: enabled && Boolean(secretKey?.trim()) && Boolean(webhookSecret?.trim()) };
+}
+
+/** Whether a checkout can really be opened right now (see `getCreditPurchaseState`). */
+export async function areCreditPurchasesAvailable(): Promise<boolean> {
+  return (await getCreditPurchaseState()).checkoutReady;
 }
 
 export async function getStripeWebhookSecret(): Promise<string> {

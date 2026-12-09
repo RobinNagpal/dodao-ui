@@ -4,7 +4,6 @@ import MetricGrid from '@/components/ui/containers/MetricGrid';
 import Stack from '@/components/ui/containers/Stack';
 import CheckoutBar from '@/components/ui/credits/CheckoutBar';
 import CreditPackOption from '@/components/ui/credits/CreditPackOption';
-import NoticeCallout from '@/components/ui/NoticeCallout';
 import Text from '@/components/ui/Text';
 import {
   CREDIT_PACKS,
@@ -15,7 +14,7 @@ import {
   RecordCreditPurchaseInterestRequest,
   RecordCreditPurchaseInterestResponse,
 } from '@/types/credits';
-import { loadPurchasesEnabled, usePurchasesEnabled } from '@/hooks/usePurchasesEnabled';
+import { loadCheckoutReady, useCheckoutReady } from '@/hooks/usePurchasesEnabled';
 import { callCreditApi } from '@/utils/credits/credit-api-client';
 import { formatPackDetail, formatUsd } from '@/utils/credits/credit-format';
 import { getCurrentReturnPath } from '@/utils/credits/credit-return-path';
@@ -27,7 +26,7 @@ import { useState } from 'react';
 export interface BuyCreditsPanelProps {
   /** `grid` on the roomy credits page, `list` inside the narrow modal. */
   layout?: 'grid' | 'list';
-  /** Where the panel is shown; recorded with a click made while buying is switched off. */
+  /** Where the panel is shown; recorded with a click made while buying is unavailable. */
   source?: CreditPurchaseInterestSource;
 }
 
@@ -37,9 +36,12 @@ const DEFAULT_PACK_KEY = CREDIT_PACKS.find((pack) => pack.recommended)?.key ?? C
  * Credit pack picker. Shared by the credits page and the regenerate modal, so
  * the prices a user sees are identical wherever they decide to buy.
  *
- * While an admin has buying switched off, the picker and button stay usable: a
- * click records which pack the user wanted (admin → Credit Purchase Interest)
- * and explains in a modal that buying is paused.
+ * While buying is unavailable (an admin switched it off, or switched it on
+ * before the Stripe keys were set), the panel looks exactly the same — no
+ * "paused" banner up front, so users still pick a pack and click Buy. That
+ * click is the interest signal: it records which pack the user wanted (admin →
+ * Credit Purchase Interest) and only then explains in a modal that buying is
+ * paused.
  */
 export default function BuyCreditsPanel({ layout = 'grid', source = 'credits-page' }: BuyCreditsPanelProps): JSX.Element {
   const [selectedPackKey, setSelectedPackKey] = useState<string>(DEFAULT_PACK_KEY);
@@ -48,12 +50,13 @@ export default function BuyCreditsPanel({ layout = 'grid', source = 'credits-pag
   // The pack a user tried to buy while buying was off; drives the "paused" modal.
   const [pausedPack, setPausedPack] = useState<CreditPack | null>(null);
   const { showNotification } = useNotificationContext();
-  // null while loading. Admins can switch buying off (e.g. during a Stripe
-  // issue); the checkout API enforces the same switch server-side.
-  const loadedPurchasesEnabled = usePurchasesEnabled();
-  // Set when checkout was refused because the switch flipped after the page loaded.
+  // null while loading. False while an admin has buying switched off (e.g.
+  // during a Stripe issue) or the Stripe keys aren't set; the checkout API
+  // enforces the same rule server-side.
+  const loadedCheckoutReady = useCheckoutReady();
+  // Set when checkout was refused because buying became unavailable after the page loaded.
   const [switchedOff, setSwitchedOff] = useState(false);
-  const purchasesEnabled = switchedOff ? false : loadedPurchasesEnabled;
+  const checkoutReady = switchedOff ? false : loadedCheckoutReady;
 
   const selectedPack = CREDIT_PACKS.find((pack) => pack.key === selectedPackKey) ?? CREDIT_PACKS[0];
   const busy = loading || redirecting;
@@ -87,9 +90,9 @@ export default function BuyCreditsPanel({ layout = 'grid', source = 'credits-pag
       return;
     }
 
-    // Most likely cause of a refusal: an admin switched buying off since the
-    // page loaded. Treat it like any click while buying is off.
-    if (!(await loadPurchasesEnabled(true))) {
+    // Most likely cause of a refusal: buying became unavailable since the page
+    // loaded. Treat it like any click while buying is unavailable.
+    if (!(await loadCheckoutReady(true))) {
       setSwitchedOff(true);
       await recordInterest(selectedPack);
       setLoading(false);
@@ -103,7 +106,7 @@ export default function BuyCreditsPanel({ layout = 'grid', source = 'credits-pag
   const handlePausedClick = async () => {
     setLoading(true);
     const recorded = await recordInterest(selectedPack);
-    // The server checks the switch itself. If it says buying is on (our cached
+    // The server checks availability itself. If it says buying works (our cached
     // "off" was stale or a failed read), go straight to checkout instead.
     if (recorded && !recorded.recorded) {
       await handleCheckout();
@@ -127,14 +130,10 @@ export default function BuyCreditsPanel({ layout = 'grid', source = 'credits-pag
     />
   ));
 
-  const paused = purchasesEnabled === false;
+  const paused = checkoutReady === false;
 
   return (
     <Stack gap="lg">
-      {paused && (
-        <NoticeCallout tone="warning">Buying credits is temporarily paused. Pick the pack you&apos;d like and we&apos;ll note your interest.</NoticeCallout>
-      )}
-
       {layout === 'grid' ? (
         <MetricGrid columns="2-4" gap="md">
           {options}
@@ -147,7 +146,7 @@ export default function BuyCreditsPanel({ layout = 'grid', source = 'credits-pag
         layout={layout === 'grid' ? 'inline' : 'stacked'}
         note="Payments are handled by Stripe, so we never see your card details. If a report fails, you aren't charged."
         action={
-          <Button primary variant="contained" loading={busy} disabled={busy || purchasesEnabled === null} onClick={paused ? handlePausedClick : handleCheckout}>
+          <Button primary variant="contained" loading={busy} disabled={busy || checkoutReady === null} onClick={paused ? handlePausedClick : handleCheckout}>
             {busy && !paused ? 'Opening secure checkout…' : `Buy ${selectedPack.credits} credits for ${formatUsd(selectedPack.amountInCents)}`}
           </Button>
         }

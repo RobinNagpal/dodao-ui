@@ -65,12 +65,15 @@ export default function AdminCreditInterestPage(): React.JSX.Element {
         <Heading as="h1" size="2xl">
           Credit purchase interest
         </Heading>
-        <Text tone="muted">People who clicked &quot;Buy&quot; while buying credits was switched off in App Settings → Payments. Most recent click first.</Text>
+        <Text tone="muted">
+          People who clicked &quot;Buy&quot; while buying credits was unavailable: switched off in App Settings → Payments, or switched on before the Stripe
+          keys were set. Most recent click first.
+        </Text>
       </Stack>
 
       {data ? (
         data.totalClicks === 0 ? (
-          <Text tone="muted">Nobody has clicked &quot;Buy&quot; while buying was switched off.</Text>
+          <Text tone="muted">Nobody has clicked &quot;Buy&quot; while buying was unavailable.</Text>
         ) : (
           <Stack gap="lg">
             <StatCardGrid
