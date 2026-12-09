@@ -148,7 +148,10 @@ export interface CreditBalanceSummaryResponse {
 
 /** Whether credits can be bought right now (App Settings → Payments kill switch). */
 export interface PurchasesEnabledResponse {
+  /** The admin switch: whether buy entry points (navbar pill, sticky freshness bar) are shown. */
   enabled: boolean;
+  /** Switch on and Stripe configured: a Buy click opens checkout instead of the "paused" modal. */
+  checkoutReady: boolean;
 }
 
 export type CreditPurchaseInterestSource = 'credits-page' | 'regenerate-modal';

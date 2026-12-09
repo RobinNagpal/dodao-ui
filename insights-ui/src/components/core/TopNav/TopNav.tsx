@@ -19,6 +19,7 @@ import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
+import { SITE_TOP_NAV_ID } from '@/components/core/TopNav/topNavId';
 
 const LoginPopup = dynamic(() => import('@/components/login/login-popup').then((m) => ({ default: m.LoginPopup })), { ssr: false });
 
@@ -53,7 +54,8 @@ export default function TopNav() {
   // Signed-out visitors get a "Buy Credits" pill in the same slot, so the
   // feature is discoverable before logging in. Gated on `unauthenticated`
   // rather than `!session` so it doesn't flash while the session is loading.
-  // Hidden while buying is switched off by an admin: it would lead nowhere.
+  // Hidden while an admin has buying switched off: it would lead nowhere. With the
+  // switch on but the Stripe keys missing it stays; buying then shows the "paused" modal.
   const signedOutOnReport = isReportRoute && sessionStatus === 'unauthenticated';
   const purchasesEnabled = usePurchasesEnabled(signedOutOnReport);
   const showBuyCreditsPrompt = signedOutOnReport && purchasesEnabled === true;
@@ -81,7 +83,8 @@ export default function TopNav() {
   // force-darkened.
   return (
     <div className={navTheme === 'dark' ? 'dark' : ''}>
-      <header className="bg-bg">
+      {/* The id is how the report pages' sticky freshness bar knows the navbar has scrolled away. */}
+      <header id={SITE_TOP_NAV_ID} className="bg-bg">
         <nav aria-label="Global" className="mx-auto flex max-w-7xl items-center justify-between p-4 lg:px-6">
           <div className="flex lg:flex-1">
             <Link href="/" className="-m-1.5 p-1.5 shrink-0" aria-label="KoalaGains home">

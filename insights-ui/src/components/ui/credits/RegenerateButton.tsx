@@ -8,8 +8,9 @@ const regenerateButton = cva(
   {
     variants: {
       /**
-       * `mobileOnly` hides it from `md` up, where `FloatingReportCta` offers the
-       * same action — the two would otherwise sit on screen at once.
+       * `mobileOnly` hides it from `md` up. Used on sub-report pages, whose
+       * header has no room for it on larger screens; there the sticky
+       * freshness bar (`StickyReportBar`) offers the action once the reader scrolls.
        */
       visibility: { always: '', mobileOnly: 'md:hidden' },
     },
@@ -20,6 +21,8 @@ const regenerateButton = cva(
 export type RegenerateButtonProps = VariantProps<typeof regenerateButton> & {
   onClick: () => void;
   loading?: boolean;
+  /** Button text; defaults to "Regenerate". Replaced by "Starting…" while loading. */
+  label?: React.ReactNode;
   className?: string;
 };
 
@@ -27,11 +30,11 @@ export type RegenerateButtonProps = VariantProps<typeof regenerateButton> & {
  * "Regenerate" action on a report. Same filled primary style as the "View
  * Detailed Analysis" buttons, one size up so it stands out on the date line.
  */
-export default function RegenerateButton({ onClick, loading, visibility, className }: RegenerateButtonProps): React.JSX.Element {
+export default function RegenerateButton({ onClick, loading, visibility, label = 'Regenerate', className }: RegenerateButtonProps): React.JSX.Element {
   return (
     <button type="button" onClick={onClick} disabled={loading} className={cn(regenerateButton({ visibility }), className)}>
       <ArrowPathIcon className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
-      {loading ? 'Starting…' : 'Regenerate'}
+      {loading ? 'Starting…' : label}
     </button>
   );
 }

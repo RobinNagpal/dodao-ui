@@ -1,15 +1,35 @@
 import { prisma } from '@/prisma';
 import { KoalaGainsJwtTokenPayload } from '@/types/auth';
 import { KoalaGainsSpaceId } from '@/types/koalaGainsConstants';
+import { toSignupPath } from '@/util/auth/signupPath';
 import { getAuthOptions } from '@dodao/web-core/api/auth/authOptions';
 import { logError } from '@dodao/web-core/api/helpers/adapters/errorLogger';
 import { Session } from '@dodao/web-core/types/auth/Session';
 import { createUserAdapter, createVerificationTokenAdapter } from '@dodao/web-core/utils/auth/createPrismaAdapters';
 import { PrismaAdapter } from '@next-auth/prisma-adapter';
+import type { AdapterUser } from 'next-auth/adapters';
 import { User as KoalaGainsUser } from '@prisma/client';
 import jwt from 'jsonwebtoken';
+import { cookies } from 'next/headers';
 
 export const prismaAdapter = PrismaAdapter(prisma);
+
+/**
+ * The page an OAuth (Google) sign-in started from. NextAuth keeps the
+ * `callbackUrl` passed to `signIn()` — the page the login popup was opened on —
+ * in its callback-url cookie, which is still there when the provider redirects
+ * back and the user is created. `__Secure-` prefixed on HTTPS.
+ */
+async function readOAuthSignupPath(): Promise<string | null> {
+  try {
+    const cookieStore = await cookies();
+    const value = cookieStore.get('__Secure-next-auth.callback-url')?.value ?? cookieStore.get('next-auth.callback-url')?.value;
+    return value ? toSignupPath(decodeURIComponent(value)) : null;
+  } catch {
+    // Never fail a sign-up over a tracking field.
+    return null;
+  }
+}
 
 // Create typed adapters from Prisma delegatesDATABASE_URL
 const userAdapter = createUserAdapter(prisma.user);
@@ -21,6 +41,8 @@ const baseAuthOptions = getAuthOptions(
     verificationToken: verificationTokenAdapter,
     adapter: {
       ...prismaAdapter,
+      // OAuth sign-ups only; email sign-ups are created in login-signup-by-email.
+      createUser: async (data: Omit<AdapterUser, 'id'>) => prismaAdapter.createUser!({ ...data, signupPath: await readOAuthSignupPath() } as typeof data),
       getUserByEmail: async (email: string) => {
         const user = await prisma.user.findUnique({
           where: { email_spaceId: { email, spaceId: KoalaGainsSpaceId } },

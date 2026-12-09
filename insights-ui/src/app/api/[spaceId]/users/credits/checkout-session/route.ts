@@ -1,8 +1,7 @@
-import { getAppConfigBoolean } from '@/lib/appConfig/appConfig';
 import { prisma } from '@/prisma';
 import { CREDIT_CURRENCY, CreateCheckoutSessionRequest, CreateCheckoutSessionResponse, getCreditPack } from '@/types/credits';
 import { buildCheckoutReturnUrls, getCheckoutReturnOrigin } from '@/utils/credits/checkout-urls';
-import { getStripeClient } from '@/utils/credits/stripe-client';
+import { areCreditPurchasesAvailable, getStripeClient } from '@/utils/credits/stripe-client';
 import { logError } from '@dodao/web-core/api/helpers/adapters/errorLogger';
 import { withLoggedInUser } from '@dodao/web-core/api/helpers/middlewares/withErrorHandling';
 import { DoDaoJwtTokenPayload } from '@dodao/web-core/types/auth/Session';
@@ -99,9 +98,12 @@ async function getOrCreateStripeCustomer(
 // verify the session with Stripe; nothing the browser sends is trusted.
 async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload): Promise<CreateCheckoutSessionResponse> {
   // Admin kill switch (App Settings → Payments) for when Stripe is having
-  // issues. It only blocks buying; spending isn't gated here, but spending also
-  // reads and charges the Stripe ledger, so it can fail while Stripe is down.
-  if (!(await getAppConfigBoolean('STRIPE_CREDIT_PURCHASES_ENABLED'))) {
+  // issues, plus the Stripe keys it needs: switched on before they are set,
+  // checkout stays blocked. It only blocks buying; spending isn't gated here,
+  // but spending also reads and charges the Stripe ledger, so it can fail while
+  // Stripe is down. The client reacts to this refusal by showing its "buying is
+  // paused" modal and recording the click as purchase interest.
+  if (!(await areCreditPurchasesAvailable())) {
     throw new Error('Buying credits is temporarily unavailable. Please try again later.');
   }
 

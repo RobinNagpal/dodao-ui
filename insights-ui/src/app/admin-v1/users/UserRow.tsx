@@ -10,6 +10,7 @@ interface UserRowProps {
     role: UserRole;
     authProvider: string;
     createdAt: string;
+    signupPath: string | null;
     hasPortfolioManagerProfile: boolean;
     favouriteItemsCount: number;
   };
@@ -69,6 +70,21 @@ export default function UserRow({ user, onEdit, onDelete, onPortfolioProfile }: 
         <span className={`text-xs font-medium px-2 py-1 rounded-full ${getAuthProviderBadgeClasses(user.authProvider)}`}>
           {authProviderLabels[user.authProvider] || user.authProvider || 'N/A'}
         </span>
+      </td>
+      <td className="px-6 py-4">
+        {user.signupPath ? (
+          <a
+            href={user.signupPath}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={user.signupPath}
+            className="block max-w-[16rem] truncate text-sm text-link hover:underline"
+          >
+            {user.signupPath}
+          </a>
+        ) : (
+          <div className="text-sm text-muted">—</div>
+        )}
       </td>
       <td className="px-6 py-4">
         <div className="text-sm text-muted">{new Date(user.createdAt).toLocaleDateString()}</div>

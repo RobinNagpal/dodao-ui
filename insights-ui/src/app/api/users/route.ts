@@ -19,6 +19,8 @@ export interface UserResponse {
   authProvider: string;
   role: UserRole;
   createdAt: Date;
+  /** Page the user signed up from, e.g. /stocks/NASDAQ/AAPL; null for older users. */
+  signupPath: string | null;
   hasPortfolioManagerProfile: boolean;
   favouriteItemsCount: number;
 }
@@ -94,6 +96,7 @@ async function getHandler(req: NextRequest, userContext: KoalaGainsJwtTokenPaylo
     authProvider: user.authProvider,
     role: user.role,
     createdAt: user.createdAt,
+    signupPath: user.signupPath,
     hasPortfolioManagerProfile: !!user.portfolioManagerProfile,
     favouriteItemsCount: user._count.favouriteTickers,
   }));

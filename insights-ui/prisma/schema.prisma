@@ -44,6 +44,10 @@ model User {
   authProvider String    @map("auth_provider")
   role         UserRole  @default(FreeUser) @map("role")
   createdAt    DateTime  @default(now()) @map("created_at")
+  /// Page the user signed up from (path only, e.g. /stocks/NASDAQ/AAPL), set once
+  /// when the account is created. Null for users created before it was tracked,
+  /// by an admin, or when the login started without a page to return to.
+  signupPath   String?   @map("signup_path")
   accounts     Account[]
   sessions     Session[]
 

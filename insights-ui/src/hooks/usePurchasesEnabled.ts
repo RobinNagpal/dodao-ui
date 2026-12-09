@@ -14,49 +14,74 @@ const REQUEST_TIMEOUT_MS = 10 * 1000;
  * CloudFront cached before a deploy would call an id that no longer exists, and an
  * action fired on mount holds up the router's action queue (navigation) while pending.
  */
-async function fetchPurchasesEnabled(): Promise<boolean> {
+async function fetchPurchaseState(): Promise<PurchasesEnabledResponse> {
   const response = await fetch(`${getBaseUrl()}/api/${KoalaGainsSpaceId}/users/credits/purchases-enabled`, {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`purchases-enabled: ${response.status}`);
   const body = (await response.json()) as PurchasesEnabledResponse;
-  return body.enabled === true;
+  return { enabled: body.enabled === true, checkoutReady: body.checkoutReady === true };
 }
 
-let cached: { value: Promise<boolean>; at: number } | null = null;
+const UNREADABLE: PurchasesEnabledResponse = { enabled: false, checkoutReady: false };
+
+let cached: { value: Promise<PurchasesEnabledResponse>; at: number } | null = null;
 
 /**
- * Whether credits can be bought right now (the admin kill switch in App Settings
- * → Payments). Shared across the page: the navbar, the regenerate control and
- * the pack picker all ask, but the server is asked once per few minutes.
+ * The buying state, shared across the page: the navbar, the regenerate control
+ * and the pack picker all ask, but the server is asked once per few minutes.
  * Failing to read it counts as "off", so nothing offers a purchase that would fail.
  */
-export function loadPurchasesEnabled(forceRefresh = false): Promise<boolean> {
+function loadPurchaseState(forceRefresh = false): Promise<PurchasesEnabledResponse> {
   if (!cached || forceRefresh || Date.now() - cached.at > CACHE_MS) {
-    const value = fetchPurchasesEnabled().catch(() => {
+    const value = fetchPurchaseState().catch(() => {
       // Don't keep a failed read for the full cache window; the next caller asks again.
       if (cached?.value === value) cached = null;
-      return false;
+      return UNREADABLE;
     });
     cached = { value, at: Date.now() };
   }
   return cached.value;
 }
 
-/** `null` while loading (or while `enabled` is false), then the switch's value. */
-export function usePurchasesEnabled(enabled = true): boolean | null {
-  const [purchasesEnabled, setPurchasesEnabled] = useState<boolean | null>(null);
+/**
+ * Whether a checkout can really be opened: the admin switch is on AND the
+ * Stripe keys are set. The pack picker uses it to choose between opening
+ * checkout and its "buying is paused" modal (which records purchase interest).
+ */
+export async function loadCheckoutReady(forceRefresh = false): Promise<boolean> {
+  return (await loadPurchaseState(forceRefresh)).checkoutReady;
+}
+
+function usePurchaseStateField(field: keyof PurchasesEnabledResponse, enabled: boolean): boolean | null {
+  const [value, setValue] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    void loadPurchasesEnabled().then((value) => {
-      if (active) setPurchasesEnabled(value);
+    void loadPurchaseState().then((state) => {
+      if (active) setValue(state[field]);
     });
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [enabled, field]);
 
-  return enabled ? purchasesEnabled : null;
+  return enabled ? value : null;
+}
+
+/**
+ * The admin buying switch (App Settings → Payments). Decides whether the buy
+ * entry points — navbar "Buy Credits" pill, sticky "Get the latest analysis"
+ * bar — are shown. Still true while the Stripe keys are missing: those entry
+ * points then lead to the "paused" modal, which records purchase interest.
+ * `null` while loading (or while `enabled` is false).
+ */
+export function usePurchasesEnabled(enabled = true): boolean | null {
+  return usePurchaseStateField('enabled', enabled);
+}
+
+/** Switch on and Stripe configured (see `loadCheckoutReady`). `null` while loading (or while `enabled` is false). */
+export function useCheckoutReady(enabled = true): boolean | null {
+  return usePurchaseStateField('checkoutReady', enabled);
 }

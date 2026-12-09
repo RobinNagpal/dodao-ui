@@ -86,7 +86,20 @@ history). Our database keeps track of which reports are being made.**
 The user can buy from the `/credits` page, or from the Regenerate pop-up on any
 stock / ETF page when they don't have enough credits. Both use the same pack
 picker. Buying is only offered while the `STRIPE_CREDIT_PURCHASES_ENABLED`
-switch is on (`usePurchasesEnabled`; an unreadable switch counts as off).
+switch is on **and** `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are both
+set (`getCreditPurchaseState` on the server; the `purchases-enabled` endpoint
+returns both `enabled` = the switch and `checkoutReady` = switch + keys; an
+unreadable answer counts as off).
+
+- **Switch off:** the buy entry points (navbar "Buy Credits" pill, sticky
+  "Get the latest analysis" bar for users who can't afford a report) are hidden
+  (`usePurchasesEnabled`).
+- **Switch on, Stripe keys missing:** the entry points stay visible, and a Buy
+  click opens the paused modal instead of checkout (`useCheckoutReady`).
+- Either way, a Buy click while checkout isn't ready is recorded as purchase
+  interest (admin → Credit Purchase Interest). The pack picker deliberately
+  shows **no** "paused" banner beforehand: the Buy click is the interest
+  signal, so nothing should discourage it.
 
 1. **User picks a pack** (5 / 10 / 25 / 50 credits) and clicks Buy.
 2. **Our server → Stripe:** creates a Checkout Session (`mode: 'payment'`) for
@@ -403,7 +416,7 @@ charges that aren't credits purchases are ignored.
 | `GET /api/[spaceId]/users/credits?limit=50` | `withLoggedInUser` | Balance and the latest `limit` Stripe ledger rows (+ `hasMore`), merged newest first with in-progress runs. Rows carry a `reportHref` and a `hasReceipt` flag. |
 | `GET /api/[spaceId]/users/credits/balance` | `withLoggedInUser` | Spendable balance only, for the navbar. |
 | `GET /api/[spaceId]/users/credits/receipt?transactionId=…` | `withLoggedInUser` | Stripe-hosted receipt URL for one of the user's purchases (`transactionId` = Stripe balance txn id). |
-| `POST /api/[spaceId]/users/credits/checkout-session` | `withLoggedInUser` | Creates a Stripe Checkout Session, returns its URL. Refused with "Buying credits is temporarily unavailable. Please try again later." while `STRIPE_CREDIT_PURCHASES_ENABLED` is off (it only blocks buying; spending reads Stripe too, so it can still fail during a Stripe outage). |
+| `POST /api/[spaceId]/users/credits/checkout-session` | `withLoggedInUser` | Creates a Stripe Checkout Session, returns its URL. Refused with "Buying credits is temporarily unavailable. Please try again later." while `STRIPE_CREDIT_PURCHASES_ENABLED` is off or the Stripe keys are missing (it only blocks buying; spending reads Stripe too, so it can still fail during a Stripe outage). |
 | `POST /api/[spaceId]/users/credits/confirm-checkout` | `withLoggedInUser` | Body `{ sessionId }` (`cs_live_…` / `cs_test_…`). Retrieves the session from Stripe; it must be a credits session whose `metadata.userId` is the caller (otherwise 404, so ids can't be probed). Grants through the same idempotent path as the webhook and returns `{ status: 'credited' \| 'already_credited' \| 'pending' \| 'not_paid', credits }`. |
 | `GET /api/[spaceId]/users/report-generation` | `withLoggedInUser` | Balance, freshness date, whether the user's own paid run is in flight, and their `lastRegeneration` (date + succeeded) for one report. |
 | `POST /api/[spaceId]/users/report-generation` | `withLoggedInUser` | Reserves a credit and queues a full regeneration. |
@@ -633,7 +646,7 @@ the markers with `history.replaceState` instead. Do not reintroduce the hook her
 | `STRIPE_SECRET_KEY` | secret | `sk_live_…` in production, `sk_test_…` locally. Live and test keys see different customers and balances. Also decides which `livemode` the webhook accepts. |
 | `STRIPE_WEBHOOK_SECRET` | secret | `whsec_…` of the endpoint pointing at `/api/stripe/webhook`, from the **same Stripe mode** as the secret key. Without it the webhook credits nothing. |
 | `STRIPE_PUBLISHABLE_KEY` | plain | `pk_live_…` / `pk_test_…`. Not used by the current Checkout redirect flow; kept for client-side Stripe.js. |
-| `STRIPE_CREDIT_PURCHASES_ENABLED` | boolean | Default **OFF**. Blocks new checkouts on the server and hides Buy in the UI. Payments already in progress are still credited. |
+| `STRIPE_CREDIT_PURCHASES_ENABLED` | boolean | Default **OFF**. Blocks new checkouts on the server and puts Buy in its "paused" state in the UI (clicks are recorded as purchase interest). ON has no effect until `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are both set. Payments already in progress are still credited. |
 
 Secrets are SSM `SecureString`s on AWS and never have a committed default.
 Resolution is **SSM → env var → bundled default** (SSM only when
@@ -734,7 +747,8 @@ pnpm logs:fetch --grep "checkout-session|confirm-checkout" --level all
    payout currency: add a USD bank account, or accept the conversion fee (see
    [Fees to expect](#fees-to-expect)).
 3. **Flip the switch** — `STRIPE_CREDIT_PURCHASES_ENABLED` ON from the admin
-   screen (not in SSM directly).
+   screen (not in SSM directly). Buying stays paused until both Stripe keys
+   are set as well, so the order of these steps can't expose a broken checkout.
 4. **Test purchase** with a real card on your own account (smallest pack).
    Check: the return page shows "Adding your credits…" then "Your credits have
    been added"; the Stripe customer exists with your email and a "-$5.00
