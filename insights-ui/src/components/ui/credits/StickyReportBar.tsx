@@ -8,12 +8,15 @@ import { cva } from 'class-variance-authority';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+/** Where Headless UI (`Dialog`, so every `FullPageModal`) renders its portals. */
+const HEADLESS_UI_PORTAL_ROOT_ID = 'headlessui-portal-root';
+
 /**
  * Hidden: slid up out of view and `invisible`, so its buttons leave the tab
  * order and the accessibility tree. `visibility` is in the transition list so
  * it only flips after the slide-out finishes (and at once on the way in).
  */
-const stickyReportBar = cva('fixed inset-x-0 top-0 z-[9] border-b border-border bg-surface shadow-lg transition-[transform,visibility] duration-300 ease-out', {
+const stickyReportBar = cva('fixed inset-x-0 top-0 z-10 border-b border-border bg-surface shadow-lg transition-[transform,visibility] duration-300 ease-out', {
   variants: {
     visible: { true: 'visible translate-y-0', false: 'invisible -translate-y-full' },
   },
@@ -42,14 +45,21 @@ export interface StickyReportBarProps {
  * visible (once the site navbar has scrolled out of view, so it takes over the
  * top edge the navbar just left).
  *
- * Portaled into `<body>` for the same reason as `FloatingReportCta`: a
+ * Portaled to `<body>` for the same reason as `FloatingReportCta`: a
  * `position: fixed` element inside a transformed/filtered ancestor is anchored
  * to that ancestor instead of the viewport. Portaled DOM misses the
  * `ThemeProvider` palette, so `usePortalTheme` re-applies it.
  *
- * Stacking: `z-[9]`, below the shared `FullPageModal` (`z-10`) and every other
- * overlay, so any modal covers it. The site navbar is not sticky, so nothing
- * else competes for the top edge.
+ * Stacking: the page itself has `relative z-10` elements (Favourite / Notes
+ * buttons, the radar score, sticky table columns), and the shared
+ * `FullPageModal` is `z-10` too, so no z-index alone can sit above the first
+ * and below the second. The bar is therefore `z-10` as well and wins or loses
+ * on DOM order, which decides between equal z-indexes: its container goes
+ * after the page content (so it covers those elements as they scroll under
+ * it) but before Headless UI's `#headlessui-portal-root`, where every modal
+ * renders (so any modal still covers the bar). A root Headless UI creates
+ * later is appended after it anyway. Overlays above `z-10` (drawers, toasts,
+ * menus) cover it as usual.
  */
 export default function StickyReportBar({
   visible,
@@ -62,11 +72,17 @@ export default function StickyReportBar({
   onDismiss,
 }: StickyReportBarProps): React.JSX.Element | null {
   const portalThemeClass = usePortalTheme();
-  // `document` only exists in the browser, so the portal is created after mount.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // `document` only exists in the browser, so the container is created after mount.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const element = document.createElement('div');
+    // Before the modal root when it exists (`null` appends at the end); see the stacking note above.
+    document.body.insertBefore(element, document.getElementById(HEADLESS_UI_PORTAL_ROOT_ID));
+    setContainer(element);
+    return () => element.remove();
+  }, []);
 
-  if (!mounted) {
+  if (!container) {
     return null;
   }
 
@@ -101,6 +117,6 @@ export default function StickyReportBar({
         )}
       </div>
     </div>,
-    document.body
+    container
   );
 }
