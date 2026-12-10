@@ -1,4 +1,5 @@
 import { prisma } from '@/prisma';
+import { notifyAdminOfCreditActivity } from '@/utils/credits/admin-credit-alerts';
 import { CENTS_PER_CREDIT, CREDIT_CURRENCY, getCreditPack } from '@/types/credits';
 import { grantPurchasedCredits } from '@/utils/credits/credit-service';
 import { getStripeClient } from '@/utils/credits/stripe-client';
@@ -172,6 +173,11 @@ export async function creditCheckoutSession(session: Stripe.Checkout.Session, so
       ? `[credit-purchase] (${source}) Granted ${credits} credits to ${userId} for ${session.id}`
       : `[credit-purchase] (${source}) Checkout session ${session.id} was already credited`
   );
+  if (result.granted) {
+    // Only the call that actually granted reaches here, so the admin hears about each purchase once.
+    // Awaited (it never throws) so the alert isn't cut short; a webhook or return page can wait for one email.
+    await notifyAdminOfCreditActivity({ kind: 'purchased', userId, credits, amountInCents, context: `via ${source}`, checkoutSessionId: session.id });
+  }
   return result.granted ? 'credited' : 'already_credited';
 }
 
