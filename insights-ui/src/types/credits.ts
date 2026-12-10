@@ -69,7 +69,38 @@ export interface CreditTransactionResponse {
   reportStatus: ReportSpendStatus | null;
   /** True for purchases, whose Stripe receipt can be opened. */
   hasReceipt: boolean;
+  /** Step-by-step progress, only for a run still being generated. */
+  progress: ReportGenerationProgress | null;
   createdAt: string;
+}
+
+/** Where one section of a report being generated stands. */
+export type ReportStepState = 'done' | 'running' | 'waiting' | 'failed';
+
+export interface ReportGenerationStep {
+  key: string;
+  /** "Business & Moat", "Fair Value", … */
+  label: string;
+  state: ReportStepState;
+}
+
+/**
+ * Progress of one paid run, read from its generation request. A stock report
+ * has 9 sections and an ETF report 7; each section is one step.
+ */
+export interface ReportGenerationProgress {
+  /** Steps that have finished, successfully or not. */
+  finishedSteps: number;
+  totalSteps: number;
+  /** 0–100, whole number. */
+  percent: number;
+  /** In the order the pipeline runs them. */
+  steps: ReportGenerationStep[];
+}
+
+/** The user's paid reports still being generated, newest first. */
+export interface ReportsInProgressResponse {
+  runs: CreditTransactionResponse[];
 }
 
 /** History rows per "Load more" click on the credits page. */

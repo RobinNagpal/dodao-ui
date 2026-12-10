@@ -85,7 +85,9 @@ export default function RegenerateReportModal({
       return (
         <Stack gap="md">
           <InlineCard padding="cozy">
-            <Text size="sm">Your new {reportLabel} report is already being made. It can take up to an hour. Refresh the page later to see it.</Text>
+            <Text size="sm">
+              Your new {reportLabel} report is already being made. It can take up to an hour. You can follow its progress on the My Credits page.
+            </Text>
           </InlineCard>
           <Text size="xs" tone="muted">
             You won&apos;t be charged again.

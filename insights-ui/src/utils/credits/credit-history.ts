@@ -1,6 +1,7 @@
 import { prisma } from '@/prisma';
-import { CREDIT_HISTORY_PAGE_SIZE, CREDITS_PER_REPORT, CreditHistoryEntryType, CreditTransactionResponse } from '@/types/credits';
+import { CREDIT_HISTORY_PAGE_SIZE, CREDITS_PER_REPORT, CreditHistoryEntryType, CreditTransactionResponse, ReportGenerationProgress } from '@/types/credits';
 import { getUserCredits, UserCredits } from '@/utils/credits/credit-service';
+import { loadReportProgress } from '@/utils/credits/report-progress';
 import { getReportHrefs } from '@/utils/credits/report-target';
 import { creditsFromStripeBalance, LEDGER_ENTRY_TYPE, listStripeLedger } from '@/utils/credits/stripe-credit-ledger';
 import { ReportSpend, ReportSpendStatus } from '@prisma/client';
@@ -28,6 +29,40 @@ function wholeCreditDeltaOf(entry: Stripe.CustomerBalanceTransaction): number {
  */
 export function mergeHistoryRows(inProgressRows: CreditTransactionResponse[], ledgerRows: CreditTransactionResponse[]): CreditTransactionResponse[] {
   return [...inProgressRows, ...ledgerRows].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+/** A paid run still being generated, as a history row: its credit is reserved, not yet taken. */
+function toInProgressRows(
+  openSpends: ReportSpend[],
+  hrefOf: (spend: ReportSpend) => string | null,
+  progressByRequestId: Map<string, ReportGenerationProgress>
+): CreditTransactionResponse[] {
+  return openSpends.map((spend) => ({
+    id: spend.id,
+    type: 'ReportSpend',
+    credits: -CREDITS_PER_REPORT,
+    balanceAfter: null,
+    description: `Report generation for ${spend.reportLabel}`,
+    amountInCents: null,
+    reportLabel: spend.reportLabel,
+    reportHref: hrefOf(spend),
+    reportStatus: 'InProgress',
+    hasReceipt: false,
+    progress: progressByRequestId.get(spend.generationRequestId) ?? null,
+    createdAt: spend.createdAt.toISOString(),
+  }));
+}
+
+/**
+ * Only the user's paid runs still being generated, newest first, with their
+ * step progress. Database only (no Stripe), so the credits page can poll it
+ * while a report is generating.
+ */
+export async function loadReportsInProgress(userId: string): Promise<CreditTransactionResponse[]> {
+  const openSpends = await prisma.reportSpend.findMany({ where: { userId, status: ReportSpendStatus.InProgress }, orderBy: { createdAt: 'desc' } });
+  if (openSpends.length === 0) return [];
+  const [reportHrefs, progressByRequestId] = await Promise.all([getReportHrefs(openSpends), loadReportProgress(openSpends)]);
+  return toInProgressRows(openSpends, (spend) => reportHrefs.get(spend.reportTargetId) ?? null, progressByRequestId);
 }
 
 export interface CreditHistoryPage extends UserCredits {
@@ -94,22 +129,10 @@ export async function loadCreditHistory(userId: string, limit: number): Promise<
   const chargedRequestIds = entries.map((entry) => entry.metadata?.generationRequestId).filter((id): id is string => !!id);
   const chargedSpends = await prisma.reportSpend.findMany({ where: { userId, generationRequestId: { in: chargedRequestIds } } });
   const spendsByRequestId = new Map(chargedSpends.map((spend) => [spend.generationRequestId, spend]));
-  const reportHrefs = await getReportHrefs([...openSpends, ...chargedSpends]);
+  const [reportHrefs, progressByRequestId] = await Promise.all([getReportHrefs([...openSpends, ...chargedSpends]), loadReportProgress(openSpends)]);
   const hrefOf = (spend: ReportSpend | undefined): string | null => (spend ? reportHrefs.get(spend.reportTargetId) ?? null : null);
 
-  const inProgressRows: CreditTransactionResponse[] = openSpends.map((spend) => ({
-    id: spend.id,
-    type: 'ReportSpend',
-    credits: -CREDITS_PER_REPORT,
-    balanceAfter: null,
-    description: `Report generation for ${spend.reportLabel}`,
-    amountInCents: null,
-    reportLabel: spend.reportLabel,
-    reportHref: hrefOf(spend),
-    reportStatus: 'InProgress',
-    hasReceipt: false,
-    createdAt: spend.createdAt.toISOString(),
-  }));
+  const inProgressRows = toInProgressRows(openSpends, hrefOf, progressByRequestId);
 
   const ledgerRows: CreditTransactionResponse[] = entries.map((entry) => {
     const type = entryTypeOf(entry);
@@ -128,6 +151,7 @@ export async function loadCreditHistory(userId: string, limit: number): Promise<
       reportHref: hrefOf(spend),
       reportStatus: type === 'ReportSpend' ? 'Completed' : null,
       hasReceipt: type === 'Purchase' && !!entry.metadata?.paymentIntentId,
+      progress: null,
       createdAt: new Date(entry.created * 1000).toISOString(),
     };
   });
