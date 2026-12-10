@@ -22,6 +22,15 @@ export function formatShortDate(value: string | Date): string {
 }
 
 /**
+ * `Dec 10, 2026, 9:05 AM` in the viewer's own time zone. Only for values that
+ * are rendered in the browser alone (fetched after mount), never server-rendered:
+ * the server's UTC clock would otherwise disagree with the browser on hydration.
+ */
+export function formatLocalDateTime(value: string | Date): string {
+  return new Date(value).toLocaleString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
+/**
  * The first of `values` that is a real date, as an ISO string, or null. Lets a
  * page pass "the report date, else the section's own date" to the credit
  * controls without ever inventing one (`new Date()` would read as "generated today").
