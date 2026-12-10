@@ -1,6 +1,7 @@
 import { prisma } from '@/prisma';
 import { CreditPurchaseInterestSource, getCreditPack, RecordCreditPurchaseInterestRequest, RecordCreditPurchaseInterestResponse } from '@/types/credits';
 import { KoalaGainsSpaceId } from '@/types/koalaGainsConstants';
+import { notifyAdminOfCreditActivity } from '@/utils/credits/admin-credit-alerts';
 import { areCreditPurchasesAvailable } from '@/utils/credits/stripe-client';
 import { withLoggedInUser } from '@dodao/web-core/api/helpers/middlewares/withErrorHandling';
 import { DoDaoJwtTokenPayload } from '@dodao/web-core/types/auth/Session';
@@ -28,6 +29,7 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
     return { recorded: false };
   }
 
+  const pagePath = typeof body.pagePath === 'string' && body.pagePath ? body.pagePath.slice(0, MAX_PAGE_PATH_LENGTH) : null;
   await prisma.creditPurchaseInterest.create({
     data: {
       userId: userContext.userId,
@@ -36,8 +38,17 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
       credits: pack.credits,
       amountInCents: pack.amountInCents,
       source: body.source,
-      pagePath: typeof body.pagePath === 'string' && body.pagePath ? body.pagePath.slice(0, MAX_PAGE_PATH_LENGTH) : null,
+      pagePath,
     },
+  });
+
+  // Not awaited: the alert must never slow down or fail the click. It catches its own errors.
+  void notifyAdminOfCreditActivity({
+    kind: 'interest-while-paused',
+    userId: userContext.userId,
+    credits: pack.credits,
+    amountInCents: pack.amountInCents,
+    context: [body.source, pagePath].filter(Boolean).join(' · '),
   });
 
   return { recorded: true };

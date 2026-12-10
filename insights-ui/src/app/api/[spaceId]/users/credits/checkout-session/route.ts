@@ -1,5 +1,6 @@
 import { prisma } from '@/prisma';
 import { CREDIT_CURRENCY, CreateCheckoutSessionRequest, CreateCheckoutSessionResponse, getCreditPack } from '@/types/credits';
+import { notifyAdminOfCreditActivity } from '@/utils/credits/admin-credit-alerts';
 import { buildCheckoutReturnUrls, getCheckoutReturnOrigin } from '@/utils/credits/checkout-urls';
 import { areCreditPurchasesAvailable, getStripeClient } from '@/utils/credits/stripe-client';
 import { logError } from '@dodao/web-core/api/helpers/adapters/errorLogger';
@@ -165,6 +166,16 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
   if (!session.url) {
     throw new Error('Stripe did not return a checkout URL');
   }
+
+  // Not awaited: the alert must never delay the redirect to Stripe. It catches its own errors.
+  void notifyAdminOfCreditActivity({
+    kind: 'checkout-started',
+    userId: user.id,
+    credits: pack.credits,
+    amountInCents: pack.amountInCents,
+    context: typeof body.returnPath === 'string' ? body.returnPath.slice(0, 200) : null,
+    checkoutSessionId: session.id,
+  });
 
   return { checkoutUrl: session.url };
 }
