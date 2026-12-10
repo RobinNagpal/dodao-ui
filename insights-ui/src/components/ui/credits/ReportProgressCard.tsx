@@ -5,14 +5,15 @@ import { CheckCircleIcon, ExclamationCircleIcon } from '@heroicons/react/20/soli
 import { ArrowPathIcon } from '@heroicons/react/24/outline';
 import { cva } from 'class-variance-authority';
 import React from 'react';
+import ReportTitleLink from '@/components/ui/credits/ReportTitleLink';
 
-const stepRow = cva('flex items-center gap-2 text-sm', {
+const stepRow = cva('flex min-w-0 items-start gap-2 text-sm', {
   variants: {
     state: {
       done: 'text-body',
       running: 'font-medium text-heading',
       waiting: 'text-muted',
-      failed: 'text-muted line-through',
+      failed: 'text-body',
     },
   },
 });
@@ -27,59 +28,82 @@ const STEP_STATE_LABEL: Record<ReportStepState, string> = {
 function StepIcon({ state }: { state: ReportStepState }): React.JSX.Element {
   switch (state) {
     case 'done':
-      return <CheckCircleIcon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />;
+      return <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />;
     case 'running':
-      return <ArrowPathIcon className="h-4 w-4 shrink-0 animate-spin text-primary" aria-hidden="true" />;
+      return <ArrowPathIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary motion-safe:animate-spin" aria-hidden="true" />;
     case 'failed':
-      return <ExclamationCircleIcon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />;
+      return <ExclamationCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />;
     default:
-      return <span className="mx-1 h-2 w-2 shrink-0 rounded-full border border-border" aria-hidden="true" />;
+      return <span className="mx-[3px] mt-[5px] h-2.5 w-2.5 shrink-0 rounded-full border-2 border-muted opacity-60" aria-hidden="true" />;
   }
 }
 
 export interface ReportProgressCardProps {
-  /** What is being generated, e.g. a link to "AAPL (NASDAQ)". */
-  title: React.ReactNode;
-  /** Small line under the title, e.g. "Started Dec 10 · credit reserved". */
+  /** "AAPL (NASDAQ)". */
+  label: string;
+  /** Report page, opened in a new tab; null when it no longer exists. */
+  href: string | null;
+  /** Small line under the title, e.g. "Started Dec 10, 9:05 AM · 1 credit held". */
   meta?: React.ReactNode;
   finishedSteps: number;
   totalSteps: number;
   percent: number;
   steps: ReportGenerationStep[];
+  /** Shown under the bar when some steps failed, e.g. what that means for the charge. */
+  failureNote?: React.ReactNode;
   className?: string;
 }
 
 /**
  * One report that is still being generated: a progress bar, "N of M steps
- * done · P%", and every section of the report with where it stands.
+ * done" with the percentage, and every section of the report with where it stands.
  */
-export default function ReportProgressCard({ title, meta, finishedSteps, totalSteps, percent, steps, className }: ReportProgressCardProps): React.JSX.Element {
+export default function ReportProgressCard({
+  label,
+  href,
+  meta,
+  finishedSteps,
+  totalSteps,
+  percent,
+  steps,
+  failureNote,
+  className,
+}: ReportProgressCardProps): React.JSX.Element {
+  const failedSteps = steps.filter((step) => step.state === 'failed').length;
+  const doneSteps = finishedSteps - failedSteps;
+  const stepsLabel = totalSteps > 0 ? `${doneSteps} of ${totalSteps} steps done${failedSteps > 0 ? ` · ${failedSteps} failed` : ''}` : 'Starting…';
+
   return (
-    <div className={cn('rounded-lg border border-border bg-surface p-4', className)}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="min-w-0 text-base font-semibold text-heading">{title}</span>
-        <span className="shrink-0 text-sm font-semibold text-heading">{percent}%</span>
-      </div>
-      {meta && <div className="mt-0.5 text-xs text-muted">{meta}</div>}
+    <article className={cn('rounded-lg border border-border bg-surface-2 p-4 sm:p-5', className)}>
+      <ReportTitleLink label={label} href={href} />
+      {meta && <p className="mt-1 text-xs text-muted">{meta}</p>}
 
       <ProgressBar
-        className="mt-3"
+        className="mt-4"
         processedCount={finishedSteps}
         totalCount={totalSteps}
-        label={totalSteps > 0 ? `${finishedSteps} of ${totalSteps} steps done` : 'Starting…'}
+        label={stepsLabel}
+        valueLabel={totalSteps > 0 ? `${percent}%` : undefined}
+        ariaLabel={`${label} report progress`}
+        ariaValueText={totalSteps > 0 ? `${stepsLabel}, ${percent}%` : 'Starting'}
       />
+      {failedSteps > 0 && failureNote && <p className="mt-2 text-xs text-muted">{failureNote}</p>}
 
       {steps.length > 0 && (
-        <ol className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="mt-4 grid grid-cols-1 gap-x-4 gap-y-2 min-[440px]:grid-cols-2 lg:grid-cols-3">
           {steps.map((step) => (
             <li key={step.key} className={stepRow({ state: step.state })}>
               <StepIcon state={step.state} />
-              <span>{step.label}</span>
-              <span className="sr-only"> — {STEP_STATE_LABEL[step.state]}</span>
+              <span className="min-w-0 leading-snug">{step.label}</span>
+              {step.state === 'failed' ? (
+                <span className="shrink-0 pt-px text-xs text-red-500">(failed)</span>
+              ) : (
+                <span className="sr-only"> — {STEP_STATE_LABEL[step.state]}</span>
+              )}
             </li>
           ))}
         </ol>
       )}
-    </div>
+    </article>
   );
 }

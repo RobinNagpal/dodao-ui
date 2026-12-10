@@ -2,11 +2,8 @@
 
 import Stack from '@/components/ui/containers/Stack';
 import ReportProgressCard from '@/components/ui/credits/ReportProgressCard';
-import Heading from '@/components/ui/Heading';
-import Text from '@/components/ui/Text';
-import TextLink from '@/components/ui/TextLink';
 import { CreditTransactionResponse } from '@/types/credits';
-import { formatShortDate } from '@/utils/credits/credit-format';
+import { formatLocalDateTime } from '@/utils/credits/credit-format';
 import React from 'react';
 
 export interface ReportsInProgressProps {
@@ -14,39 +11,25 @@ export interface ReportsInProgressProps {
   runs: CreditTransactionResponse[];
 }
 
-/**
- * The reports a user paid for that are still being generated, newest first,
- * each with a progress bar and its step list. Rendered at the top of the
- * credits page, where the user lands right after starting a report.
- */
-export default function ReportsInProgress({ runs }: ReportsInProgressProps): React.JSX.Element | null {
-  if (runs.length === 0) return null;
-
+/** The reports a user paid for that are still being generated, newest first, each with a progress bar and its step list. */
+export default function ReportsInProgress({ runs }: ReportsInProgressProps): React.JSX.Element {
   return (
-    <Stack gap="md">
-      <Stack gap="xs">
-        <Heading as="h2" size="lg">
-          Reports being generated
-        </Heading>
-        <Text tone="muted" size="sm">
-          A full report can take up to an hour. This page updates on its own, and we&apos;ll email you when each report is ready.
-        </Text>
-      </Stack>
+    <Stack gap="lg">
       {runs.map((run) => {
-        const label = run.reportLabel ?? run.description;
-        const title = run.reportHref ? <TextLink href={run.reportHref}>{label}</TextLink> : label;
-        const meta = `Started ${formatShortDate(run.createdAt)} · 1 credit reserved, charged only when the report is ready`;
-        // A run whose request can't be read yet still shows, with an empty bar.
+        const meta = `Started ${formatLocalDateTime(run.createdAt)} · 1 credit held, charged only when the full report is ready`;
+        // A run whose request can't be read yet still shows, as "Starting…".
         const progress = run.progress ?? { finishedSteps: 0, totalSteps: 0, percent: 0, steps: [] };
         return (
           <ReportProgressCard
             key={run.id}
-            title={title}
+            label={run.reportLabel ?? run.description}
+            href={run.reportHref}
             meta={meta}
             finishedSteps={progress.finishedSteps}
             totalSteps={progress.totalSteps}
             percent={progress.percent}
             steps={progress.steps}
+            failureNote="A failed step is retried once. If the report still can't be completed, your credit is returned and you aren't charged."
           />
         );
       })}
