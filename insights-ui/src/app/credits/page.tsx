@@ -2,6 +2,7 @@
 
 import BuyCreditsPanel from '@/components/credits/BuyCreditsPanel';
 import CreditHistoryTabs from '@/components/credits/CreditHistoryTabs';
+import ReportsInProgress from '@/components/credits/ReportsInProgress';
 import HeaderWithAside from '@/components/ui/containers/HeaderWithAside';
 import Stack from '@/components/ui/containers/Stack';
 import CreditBalanceCard from '@/components/ui/credits/CreditBalanceCard';
@@ -9,7 +10,7 @@ import Heading from '@/components/ui/Heading';
 import SectionLoading from '@/components/ui/SectionLoading';
 import Text from '@/components/ui/Text';
 import { KoalaGainsSession } from '@/types/auth';
-import { CENTS_PER_CREDIT, CREDIT_HISTORY_PAGE_SIZE, CreditBalanceResponse } from '@/types/credits';
+import { CENTS_PER_CREDIT, CREDIT_HISTORY_PAGE_SIZE, CreditBalanceResponse, CreditTransactionResponse, ReportsInProgressResponse } from '@/types/credits';
 import { KoalaGainsSpaceId } from '@/types/koalaGainsConstants';
 import { formatUsd } from '@/utils/credits/credit-format';
 import { CREDITS_CHANGED_EVENT } from '@/utils/credits/credit-return-path';
@@ -21,7 +22,10 @@ import getBaseUrl from '@dodao/web-core/utils/api/getBaseURL';
 import { useSession } from 'next-auth/react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+
+/** How often the page re-reads progress while a report is being generated. */
+const PROGRESS_POLL_MS = 15_000;
 
 const LoginPopup = dynamic(() => import('@/components/login/login-popup').then((m) => ({ default: m.LoginPopup })), { ssr: false });
 
@@ -48,6 +52,50 @@ export default function CreditsPage(): JSX.Element {
     window.addEventListener(CREDITS_CHANGED_EVENT, refresh);
     return () => window.removeEventListener(CREDITS_CHANGED_EVENT, refresh);
   }, [session, reFetchData]);
+
+  // The reports still being generated, from a database-only endpoint the page
+  // can poll without touching Stripe. The last good answer stays on screen if
+  // a poll fails, so the section never flickers away.
+  const inProgressUrl = `${getBaseUrl()}/api/${KoalaGainsSpaceId}/users/credits/in-progress`;
+  const { data: inProgressData, reFetchData: reFetchInProgress } = useFetchData<ReportsInProgressResponse>(
+    inProgressUrl,
+    { skipInitialFetch: !session },
+    'Failed to load the reports being generated'
+  );
+  const [runsInProgress, setRunsInProgress] = useState<CreditTransactionResponse[]>([]);
+  useEffect(() => {
+    if (inProgressData) setRunsInProgress(inProgressData.runs);
+  }, [inProgressData]);
+
+  // Poll while anything is generating; stops on its own once nothing is.
+  const hasRunsInProgress = runsInProgress.length > 0;
+  useEffect(() => {
+    if (!session || !hasRunsInProgress) return;
+    const timer = window.setInterval(() => {
+      // A background tab doesn't need live progress; it catches up when shown.
+      if (document.visibilityState === 'visible') void reFetchInProgress();
+    }, PROGRESS_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [session, hasRunsInProgress, reFetchInProgress]);
+
+  // A run that just left the list has finished: re-read the balance and history
+  // once, so it shows up there as generated (or released, if it failed).
+  const previousRunIds = useRef<string[] | null>(null);
+  useEffect(() => {
+    if (!inProgressData) return;
+    const currentIds = inProgressData.runs.map((run) => run.id);
+    const someFinished = previousRunIds.current?.some((id) => !currentIds.includes(id)) ?? false;
+    previousRunIds.current = currentIds;
+    if (someFinished) void reFetchData();
+  }, [inProgressData, reFetchData]);
+
+  // A report started in another tab, or a balance change, can add a run.
+  useEffect(() => {
+    if (!session) return;
+    const refresh = () => void reFetchInProgress();
+    window.addEventListener(CREDITS_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(CREDITS_CHANGED_EVENT, refresh);
+  }, [session, reFetchInProgress]);
 
   // Returning from Stripe: confirm the purchase (the webhook can land after the
   // redirect), then the event above re-reads the balance and history.
@@ -88,6 +136,9 @@ export default function CreditsPage(): JSX.Element {
             <Text tone="muted">Each credit costs {formatUsd(CENTS_PER_CREDIT)} and gets you one full report. Credits never expire.</Text>
           </Stack>
         </HeaderWithAside>
+
+        {/* First thing after starting a report: the user is sent here to watch it. */}
+        <ReportsInProgress runs={runsInProgress} />
 
         <Stack gap="md">
           <Heading as="h2" size="lg">

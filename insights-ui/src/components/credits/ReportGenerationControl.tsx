@@ -22,6 +22,7 @@ import getBaseUrl from '@dodao/web-core/utils/api/getBaseURL';
 import { CreditReportKind, ReportSpendStatus } from '@prisma/client';
 import { useSession } from 'next-auth/react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 // Both are only needed once the user actually engages with the control, so they
@@ -38,6 +39,9 @@ const REFUSED_OUTCOME_MESSAGES: Record<string, string> = {
   TooManyInProgress: 'You already have 3 reports generating. Please wait for one to finish.',
   TemporarilyUnavailable: 'This report is failing to generate right now. Please try again later.',
 };
+/** Where the user goes right after starting a report, to follow its progress. */
+const CREDITS_PAGE_PATH = '/credits';
+
 const GENERIC_REFUSED_MESSAGE = 'We could not start this report right now. You have not been charged. Please try again later.';
 
 export interface ReportGenerationControlProps {
@@ -78,6 +82,7 @@ export default function ReportGenerationControl({
   const sessionLoading = sessionStatus === 'loading';
 
   const { showNotification } = useNotificationContext();
+  const router = useRouter();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   // Once mounted the modal stays mounted, so closing it plays its exit
@@ -225,10 +230,13 @@ export default function ReportGenerationControl({
         message:
           outcome === 'AlreadyInProgress'
             ? `Your ${symbol} report is already being generated. You have not been charged again.`
-            : `Generating a new ${symbol} report. This can take up to an hour. Refresh the page later to see it.`,
+            : `Generating a new ${symbol} report. You can follow its progress here.`,
       });
       // Re-reads the status, which now reports the run as in progress.
       notifyCreditsChanged();
+      // The credits page shows every report being generated, newest first, with
+      // its progress, so the user can watch it instead of refreshing this page.
+      router.push(CREDITS_PAGE_PATH);
       return;
     }
 
