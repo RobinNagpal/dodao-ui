@@ -39,6 +39,18 @@ const REFUSED_OUTCOME_MESSAGES: Record<string, string> = {
   TooManyInProgress: 'You already have 3 reports generating. Please wait for one to finish.',
   TemporarilyUnavailable: 'This report is failing to generate right now. Please try again later.',
 };
+/** From this age on, a line under the date invites the reader to regenerate. */
+const REGENERATE_HINT_AFTER_DAYS = 30;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The invitation under the date of an older report. Worded around what the
+ * reader gets (fresh numbers), never calling the report old or out of date:
+ * that phrasing is what search engines and readers would treat as a staleness
+ * signal. The line is also `data-nosnippet` (see ReportFreshnessBar).
+ */
+const REGENERATE_HINT = 'Want the most recent figures? Click Regenerate to get a fresh analysis with the latest prices and financials.';
+
 /** Where the user goes right after starting a report, to follow its progress. */
 const CREDITS_PAGE_PATH = '/credits';
 
@@ -130,6 +142,9 @@ export default function ReportGenerationControl({
   const age = now ? formatReportAge(reportDate, now) : null;
   const generatedAt = formatReportGeneratedDate(reportDate);
   const generatedAtWithAge = generatedAt && age ? `${generatedAt} (${age})` : generatedAt;
+  // Only known after mount (needs the clock), so the server HTML never carries it.
+  const reportTime = reportDate ? new Date(reportDate).getTime() : NaN;
+  const showRegenerateHint = now !== null && !Number.isNaN(reportTime) && now - reportTime > REGENERATE_HINT_AFTER_DAYS * MS_PER_DAY;
 
   // The user's own history with this report, shown under the main date.
   // Same badges as the credits page history, so a state looks the same everywhere.
@@ -270,9 +285,10 @@ export default function ReportGenerationControl({
             // the floating CTA: the modal when signed in, the login prompt when not.
             // Hidden entirely while the user's own run is going (the note below
             // says so). No polling: the new report shows up on the next page load.
-            !generationInProgress && <RegenerateButton loading={generating} onClick={openModal} />
+            !generationInProgress && <RegenerateButton size="sm" loading={generating} onClick={openModal} />
           }
           note={historyNote}
+          hint={showRegenerateHint && !generationInProgress ? REGENERATE_HINT : undefined}
         />
       ) : (
         // Sub-report page: the button alone, in the slot the full-report link
