@@ -49,6 +49,12 @@ const columns: FooterColumn[] = [
   },
 ];
 
+const legalLinks: FooterLink[] = [
+  { name: 'Privacy Policy', href: '/privacy-policy' },
+  { name: 'Terms of Service', href: '/terms-of-service' },
+  { name: 'Contact', href: 'mailto:contact@koalagains.com', external: true },
+];
+
 const socialLinks = [
   {
     name: 'X',
@@ -66,7 +72,8 @@ const linkClass = 'text-sm text-muted transition-colors hover:text-heading';
 
 /**
  * Site-wide link footer: brand blurb + social icons, four link columns covering every main
- * section, and a copyright / not-financial-advice bar. Rendered on the home page and the hub /
+ * section, and a bottom bar with the copyright, the Privacy / Terms / Contact links and the
+ * not-financial-advice note. Rendered on the home page and the hub /
  * listing pages only — report pages end with their own `ReportFooter` instead. Colors are all
  * theme tokens, so it follows the light/dark switch.
  */
@@ -122,9 +129,24 @@ export default function SiteFooter(): React.JSX.Element {
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t border-border pt-6 text-xs text-muted md:flex-row md:items-center md:justify-between">
-          <p>
-            Copyright &copy; {new Date().getFullYear()} <span className="font-semibold text-heading">KoalaGains.com</span>. All rights reserved.
-          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+            <p>
+              Copyright &copy; {new Date().getFullYear()} <span className="font-semibold text-heading">KoalaGains.com</span>. All rights reserved.
+            </p>
+            <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2">
+              {legalLinks.map((link) =>
+                link.external ? (
+                  <a key={link.href} href={link.href} className="transition-colors hover:text-heading">
+                    {link.name}
+                  </a>
+                ) : (
+                  <Link key={link.href} href={link.href} prefetch={false} className="transition-colors hover:text-heading">
+                    {link.name}
+                  </Link>
+                )
+              )}
+            </nav>
+          </div>
           <p className="md:text-right">AI-generated research for informational purposes only. Not financial advice.</p>
         </div>
       </div>
