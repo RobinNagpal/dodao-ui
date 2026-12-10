@@ -62,7 +62,12 @@ export default function ReportProgressCard({ title, meta, finishedSteps, totalSt
       </div>
       {meta && <div className="mt-0.5 text-xs text-muted">{meta}</div>}
 
-      <ProgressBar className="mt-3" processedCount={finishedSteps} totalCount={totalSteps} label={`${finishedSteps} of ${totalSteps} steps done`} />
+      <ProgressBar
+        className="mt-3"
+        processedCount={finishedSteps}
+        totalCount={totalSteps}
+        label={totalSteps > 0 ? `${finishedSteps} of ${totalSteps} steps done` : 'Starting…'}
+      />
 
       {steps.length > 0 && (
         <ol className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
