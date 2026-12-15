@@ -174,6 +174,10 @@ export async function creditCheckoutSession(session: Stripe.Checkout.Session, so
       : `[credit-purchase] (${source}) Checkout session ${session.id} was already credited`
   );
   if (result.granted) {
+    // Marks the Buy click that opened this checkout as paid (admin → Credit Purchase Interest). Best effort.
+    await prisma.creditPurchaseInterest
+      .updateMany({ where: { checkoutSessionId: session.id, purchasedAt: null }, data: { purchasedAt: new Date() } })
+      .catch((error) => console.error('[credit-purchase] Could not mark checkout interest as purchased', session.id, error));
     // Only the call that actually granted reaches here, so the admin hears about each purchase once.
     // Awaited (it never throws) so the alert isn't cut short; a webhook or return page can wait for one email.
     await notifyAdminOfCreditActivity({ kind: 'purchased', userId, credits, amountInCents, context: `via ${source}`, checkoutSessionId: session.id });

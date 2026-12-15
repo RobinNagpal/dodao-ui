@@ -14,11 +14,11 @@ import { useFetchData } from '@dodao/web-core/ui/hooks/fetch/useFetchData';
 import getBaseUrl from '@dodao/web-core/utils/api/getBaseURL';
 import React from 'react';
 
-const USER_COLUMNS = ['User', 'Name', 'Clicks', 'Last pack', 'Largest pack', 'Bought before', 'First click', 'Last click'];
-const USER_COLUMN_WIDTHS = [24, 16, 8, 10, 10, 10, 11, 11];
+const USER_COLUMNS = ['User', 'Name', 'Clicks', 'To checkout', 'While paused', 'Paid', 'Last pack', 'Largest pack', 'Bought ever', 'First click', 'Last click'];
+const USER_COLUMN_WIDTHS = [18, 12, 6, 8, 8, 6, 8, 8, 8, 9, 9];
 
-const PACK_COLUMNS = ['Pack', 'Clicks', 'Users'];
-const PACK_COLUMN_WIDTHS = [40, 30, 30];
+const PACK_COLUMNS = ['Pack', 'Clicks', 'Users', 'Paid checkouts'];
+const PACK_COLUMN_WIDTHS = [30, 20, 20, 30];
 
 function toUserRow(user: AdminCreditInterestUserResponse): TableRow {
   return {
@@ -35,6 +35,9 @@ function toUserRow(user: AdminCreditInterestUserResponse): TableRow {
       ),
       user.name ?? '—',
       String(user.clicks),
+      String(user.checkoutClicks),
+      String(user.pausedClicks),
+      String(user.paidCheckouts),
       `${user.lastPackCredits} credits`,
       `${user.maxPackCredits} credits`,
       user.hasPurchased ? 'Yes' : 'No',
@@ -48,7 +51,7 @@ function toPackRow(pack: AdminCreditInterestPackResponse): TableRow {
   return {
     id: pack.packKey,
     item: pack,
-    columns: [`${pack.credits} credits`, String(pack.clicks), String(pack.users)],
+    columns: [`${pack.credits} credits`, String(pack.clicks), String(pack.users), String(pack.paidCheckouts)],
   };
 }
 
@@ -66,20 +69,22 @@ export default function AdminCreditInterestPage(): React.JSX.Element {
           Credit purchase interest
         </Heading>
         <Text tone="muted">
-          People who clicked &quot;Buy&quot; while buying credits was unavailable: switched off in App Settings → Payments, or switched on before the Stripe
-          keys were set. Most recent click first.
+          Everyone who clicked &quot;Buy&quot;. &quot;To checkout&quot; clicks were sent on to Stripe Checkout (recorded before the redirect, so they count even
+          if the user never paid); &quot;While paused&quot; clicks happened while buying was switched off in App Settings → Payments. &quot;Paid&quot; counts
+          the checkouts that were completed. Most recent click first.
         </Text>
       </Stack>
 
       {data ? (
         data.totalClicks === 0 ? (
-          <Text tone="muted">Nobody has clicked &quot;Buy&quot; while buying was unavailable.</Text>
+          <Text tone="muted">Nobody has clicked &quot;Buy&quot; yet.</Text>
         ) : (
           <Stack gap="lg">
             <StatCardGrid
               stats={[
                 { label: 'Interested users', value: String(data.uniqueUsers) },
-                { label: 'Total clicks', value: String(data.totalClicks) },
+                { label: 'Total clicks', value: String(data.totalClicks), note: `${data.checkoutClicks} to checkout · ${data.pausedClicks} while paused` },
+                { label: 'Paid checkouts', value: String(data.paidCheckouts) },
                 { label: 'Potential revenue', value: formatUsd(data.potentialRevenueInCents), note: 'Largest pack each user picked' },
               ]}
             />

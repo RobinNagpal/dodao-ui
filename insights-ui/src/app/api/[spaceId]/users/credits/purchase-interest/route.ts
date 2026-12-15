@@ -1,5 +1,5 @@
 import { prisma } from '@/prisma';
-import { CreditPurchaseInterestSource, getCreditPack, RecordCreditPurchaseInterestRequest, RecordCreditPurchaseInterestResponse } from '@/types/credits';
+import { CREDIT_PURCHASE_INTEREST_SOURCES, getCreditPack, RecordCreditPurchaseInterestRequest, RecordCreditPurchaseInterestResponse } from '@/types/credits';
 import { KoalaGainsSpaceId } from '@/types/koalaGainsConstants';
 import { notifyAdminOfCreditActivity } from '@/utils/credits/admin-credit-alerts';
 import { areCreditPurchasesAvailable } from '@/utils/credits/stripe-client';
@@ -7,7 +7,6 @@ import { withLoggedInUser } from '@dodao/web-core/api/helpers/middlewares/withEr
 import { DoDaoJwtTokenPayload } from '@dodao/web-core/types/auth/Session';
 import { NextRequest } from 'next/server';
 
-const SOURCES: ReadonlyArray<CreditPurchaseInterestSource> = ['credits-page', 'regenerate-modal'];
 const MAX_PAGE_PATH_LENGTH = 500;
 
 // POST /api/[spaceId]/users/credits/purchase-interest — records a "Buy" click made
@@ -21,7 +20,7 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
   if (!pack) {
     throw new Error(`Unknown credit pack: ${body.packKey}`);
   }
-  if (!SOURCES.includes(body.source)) {
+  if (!CREDIT_PURCHASE_INTEREST_SOURCES.includes(body.source)) {
     throw new Error(`Unknown source: ${body.source}`);
   }
 
@@ -39,6 +38,7 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
       amountInCents: pack.amountInCents,
       source: body.source,
       pagePath,
+      kind: 'buying-paused',
     },
   });
 

@@ -210,6 +210,14 @@ export interface PurchasesEnabledResponse {
 
 export type CreditPurchaseInterestSource = 'credits-page' | 'regenerate-modal';
 
+export const CREDIT_PURCHASE_INTEREST_SOURCES: ReadonlyArray<CreditPurchaseInterestSource> = ['credits-page', 'regenerate-modal'];
+
+/**
+ * - `buying-paused`: Buy clicked while buying was unavailable.
+ * - `checkout`: Buy clicked while buying works; the user was sent on to Stripe Checkout.
+ */
+export type CreditPurchaseInterestKind = 'buying-paused' | 'checkout';
+
 export interface RecordCreditPurchaseInterestRequest {
   packKey: string;
   source: CreditPurchaseInterestSource;
@@ -220,13 +228,19 @@ export interface RecordCreditPurchaseInterestResponse {
   recorded: boolean;
 }
 
-/** One user who clicked "Buy" while buying was switched off. */
+/** One user who clicked "Buy": while buying was switched off, or on to Stripe Checkout. */
 export interface AdminCreditInterestUserResponse {
   userId: string;
   name: string | null;
   email: string | null;
   username: string;
   clicks: number;
+  /** Clicks that went on to Stripe Checkout. */
+  checkoutClicks: number;
+  /** Clicks while buying was unavailable. */
+  pausedClicks: number;
+  /** Checkouts from these clicks that were paid. */
+  paidCheckouts: number;
   /** Pack of the most recent click. */
   lastPackCredits: number;
   /** Largest pack this user clicked to buy. */
@@ -242,12 +256,17 @@ export interface AdminCreditInterestPackResponse {
   credits: number;
   clicks: number;
   users: number;
+  /** Checkouts for this pack that were paid. */
+  paidCheckouts: number;
 }
 
 export interface AdminCreditInterestResponse {
   totalClicks: number;
+  checkoutClicks: number;
+  pausedClicks: number;
+  paidCheckouts: number;
   uniqueUsers: number;
-  /** Sum over users of the largest pack each one clicked: the revenue we couldn't take. */
+  /** Sum over users of the largest pack each one clicked to buy. */
   potentialRevenueInCents: number;
   packs: AdminCreditInterestPackResponse[];
   users: AdminCreditInterestUserResponse[];
@@ -261,6 +280,8 @@ export interface CreateCheckoutSessionRequest {
    * URLs are rejected server-side to keep this from becoming an open redirect.
    */
   returnPath: string;
+  /** Where the Buy click happened; recorded with the checkout as purchase interest. */
+  source?: CreditPurchaseInterestSource;
 }
 
 export interface CreateCheckoutSessionResponse {
