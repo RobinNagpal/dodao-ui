@@ -78,6 +78,7 @@ export default function BuyCreditsPanel({ layout = 'grid', source = 'credits-pag
         // Resolved at click time so Stripe returns the user to exactly the page
         // and query they were reading when they decided to buy.
         returnPath: getCurrentReturnPath(),
+        source,
       } satisfies CreateCheckoutSessionRequest,
     });
 

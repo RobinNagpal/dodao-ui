@@ -2830,6 +2830,14 @@ model CreditPurchaseInterest {
   source        String
   pagePath      String? @map("page_path")
 
+  /// "buying-paused": Buy clicked while buying was unavailable (nothing more happened).
+  /// "checkout": Buy clicked while buying works; the user was sent on to Stripe Checkout.
+  kind              String    @default("buying-paused")
+  /// Stripe Checkout Session opened for a "checkout" click; null if Stripe refused or it is a paused click.
+  checkoutSessionId String?   @unique @map("checkout_session_id")
+  /// Set when that checkout was paid and credited.
+  purchasedAt       DateTime? @map("purchased_at")
+
   createdAt DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
