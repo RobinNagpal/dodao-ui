@@ -247,6 +247,9 @@ export default function DoDAOHomeTopNav() {
               <MenuColumn title="Services" items={[...aiAgentServices, ...blockchainServices]} />
             </div>
           </DesktopDropdown>
+          <a href="/blogs" className="rounded-md px-2 py-1.5 text-sm font-medium text-heading hover:bg-surface-2/60">
+            Blog
+          </a>
           <a
             href="https://docs.dodao.io"
             target="_blank"
@@ -279,6 +282,9 @@ export default function DoDAOHomeTopNav() {
                 <MobileGroup title="Use Cases" items={useCases} />
                 <MobileGroup title="Safety & Security" items={[...safetyItems, ...notifiedBodyItems]} />
                 <MobileGroup title="AI & Web3" items={aiAndWeb3} />
+                <a href="/blogs" className="-mx-3 block rounded-lg px-3 py-2.5 text-base font-semibold text-heading hover:bg-bg">
+                  Blog
+                </a>
                 <a
                   href="https://docs.dodao.io"
                   target="_blank"

@@ -22,6 +22,7 @@ src/
     robotics/[area]/                One page per robotics capability (data in roboticsAreas.ts)
     robotics/use-cases/[slug]/      One page per use case (data in useCases.ts)
     robotics/model-or-no-model/
+    blogs/, blogs/[slug]/           Blog index and posts (list in blogPosts.ts)
     home-section/dodao-io/          Older AI & Web3 pages: products, services, education, research
     sitemap.ts                      Built from the page folders automatically
   components/
@@ -29,6 +30,7 @@ src/
     home/DoDAOHome/products/        ProductPage template used by every product page
     robotics-page/areas/            Robotics capability pages and their content (roboticsAreas.ts)
     robotics-page/use-cases/        Use case pages, cards and their content (useCases.ts)
+    blogs/                          Blog pages, chart components, and one folder per post in posts/
   images/                           Images imported in code (bundled by Next)
     DAO/                            Partner / client logos (TrustedBy)
     DoDAOHomePage/                  Product preview GIFs (home page and product pages)
@@ -42,6 +44,12 @@ public/                             Files served as-is at their path (e.g. /bran
     stock-footage/                  Placeholder stock video loops (Mixkit) + poster frames, to be replaced by our own
     stock-photos/                   Stock photos used on robotics capability cards
 ```
+
+## Adding a blog post
+
+1. Write `src/components/blogs/posts/<slug>/content.mdx`. Use `##` for sections (they fill the "In this post" menu) and `###` below them. `<KeyPoints>` and `<WhoDoesWhat>` work without an import.
+2. Put its charts in `charts.tsx` next to it, built from `src/components/blogs/charts/` (`ColumnChart`, `RowChart`, `CheckMatrix`). Every chart names its source.
+3. Add its details to `blogPosts.ts` and its content to `postContent.ts`. The index, the homepage section and the sitemap pick it up.
 
 ## Adding assets
 
