@@ -25,12 +25,12 @@
     },
     "lastCheckedAt": "2026-11-19"
   },
-  "intro": "Only one measure costs U.S. exporters of tires and rubber goods more than in January 2025: **China's 10% extra duty** on every U.S. good, in force since May 14, 2025. **Canada** charged a 25% counter-surtax on U.S. new tires, retreaded and used tires and rubber mats from March 4 to August 31, 2025, then repealed it, and its September 8, 2026 surtax list has no rubber item. **Mexico** raised its general rate on car, truck and farm tires to 25–35% on January 1, 2026, which USMCA-qualifying tires escape, and the EU cut its duties on U.S. rubber goods to 0% from July 1, 2026. Older trade-remedy duties still apply to U.S. synthetic rubber: China's 214.9–222.0% on EPDM, 75.5% on halobutyl and 151% on chloroprene rubber, Mexico's US$0.34075/kg on emulsion SBR (extended to January 2029 in May 2025) and India's US$781–859/t on butyl rubber. Dates to watch: **December 19, 2026**, when China's expiry review of the EPDM duty must end, **December 31, 2026** (China's exclusions end) and **January 10, 2027** (China's 24-point suspension ends).",
+  "intro": "Only one measure costs U.S. exporters of tires and rubber goods more than in January 2025: **China's 10% extra duty** on every U.S. good, in force since May 14, 2025. **Canada** charged a 25% counter-surtax on U.S. new tires, retreaded and used tires and rubber mats from March 4 to August 31, 2025, then repealed it, and its September 8, 2026 surtax list has no rubber item. **Mexico** raised its general rate on car, truck and farm tires to 25–35% on January 1, 2026, which USMCA-qualifying tires escape, and the EU cut its duties on U.S. rubber goods to 0% from July 1, 2026. Older trade-remedy duties still apply to U.S. synthetic rubber: China's 214.9–222.0% on EPDM, 75.5% on halobutyl and 151% on chloroprene rubber, Mexico's US$0.34075/kg on emulsion SBR (extended to January 2029 in May 2025) and India's US$781–859/t on butyl rubber. On December 19, 2026 China kept its EPDM anti-dumping duty for five more years. Dates to watch: **December 31, 2026** (China's exclusions end) and **January 10, 2027** (China's 24-point suspension ends).",
   "scope": "The 9 largest markets for U.S. Chapter 40 goods (83% of 2025 exports).",
   "stats": [
     {
       "label": "Actions tracked",
-      "value": "42"
+      "value": "43"
     },
     {
       "label": "In force & cost these goods",
@@ -39,25 +39,14 @@
     },
     {
       "label": "Reach this chapter",
-      "value": "16"
+      "value": "17"
     },
     {
       "label": "Coming up",
-      "value": "3"
+      "value": "2"
     }
   ],
   "upcoming": [
-    {
-      "id": "cn-epdm-ad-review-due",
-      "expectedOn": "2026-12-19",
-      "dateLabel": "Review",
-      "countries": ["China"],
-      "title": "China's expiry review of its anti-dumping duties on U.S. EPDM rubber must end",
-      "whatHappens": "MOFCOM's expiry review of the anti-dumping duties on EPDM from the U.S., Korea and the EU started on December 20, 2025 and must end before December 20, 2026. MOFCOM will either continue the duties for five years or let them lapse.",
-      "impact": "U.S. EPDM (4002.70, $572M of U.S. exports in 2025 to all buyers) pays 214.9–222.0% on top of China's 7.5% MFN rate and the 10% extra duty. If MOFCOM continues the duty, it runs five more years; if it lets it lapse, U.S. EPDM would pay 17.5% plus 5% under China's 2019 counter-tariff list without an exclusion.",
-      "status": "No ruling published yet",
-      "sourceIds": ["cn-mofcom-epdm-2025-81"]
-    },
     {
       "id": "cn-exclusions-end",
       "expectedOn": "2026-12-31",
@@ -96,6 +85,19 @@
     }
   ],
   "changes": [
+    {
+      "id": "cn-epdm-ad-continued",
+      "date": "2026-12-19",
+      "type": "reference",
+      "countries": ["China"],
+      "title": "China keeps its 214.9–222.0% anti-dumping duties on U.S. EPDM rubber for five more years",
+      "before": "214.9–222.0% (kept during the expiry review)",
+      "now": "214.9–222.0% until December 2031",
+      "coversChapter": "partly",
+      "status": "In force for five years from December 20, 2026",
+      "detail": "MOFCOM Announcement No. 69 of 2026 ended the expiry review opened under Announcement No. 81 of 2025. MOFCOM found that dumping and injury to China's industry would likely continue or recur if the duties ended, and on its recommendation the Customs Tariff Commission of the State Council kept the anti-dumping duties on EPDM (Chinese lines 4002.7010 and 4002.7090) from the U.S., Korea and the EU for five years from December 20, 2026, at the same rates: 214.9–222.0% for U.S. companies (Dow 222.0%, ExxonMobil 214.9%, Arlanxeo USA and Lion Copolymer Geismar 219.8%, all others 222.0%). The duty is charged on top of China's MFN rate and the 10% extra duty on all U.S. goods. It is a trade-remedy case, not a general counter-tariff. U.S. EPDM (4002.70) was $572M of U.S. exports in 2025 to all buyers.",
+      "sourceIds": ["cn-mofcom-epdm-2026-69", "cn-mofcom-epdm-2025-81"]
+    },
     {
       "id": "th-art-2026",
       "date": "2026-11-17",
@@ -339,7 +341,7 @@
       "before": "214.9–222.0% anti-dumping duty",
       "now": "214.9–222.0% (kept during the review)",
       "coversChapter": "partly",
-      "status": "Expiry review under way; ruling due before December 20, 2026",
+      "status": "Review ended December 19, 2026: duties kept for five more years",
       "detail": "MOFCOM Announcement No. 81 of 2025: China has charged anti-dumping duties on ethylene-propylene-non-conjugated diene rubber (EPDM, Chinese lines 4002.7010 and 4002.7090) from the U.S., Korea and the EU since December 20, 2020 (Announcement No. 60 of 2020), at 214.9–222.0% for U.S. companies (Dow 222.0%, ExxonMobil 214.9%, Arlanxeo USA and Lion Copolymer Geismar 219.8%, all others 222.0%). On a request from PetroChina Jilin Petrochemical and SINOPEC Mitsui Elastomers, MOFCOM opened an expiry review from December 20, 2025, which must end before December 20, 2026; the duties stay in force while it runs. It is a trade-remedy case, not a general counter-tariff.",
       "sourceIds": ["cn-mofcom-epdm-2025-81"]
     },
@@ -1523,6 +1525,16 @@
       "signed": null,
       "published": "2026-01-12",
       "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Colombia+Closes+Countervailing+Duty+Case+on+US+Powdered+Milk+Without+Measures_Bogota_Colombia_CO2026-0001.pdf"
+    },
+    {
+      "id": "cn-mofcom-epdm-2026-69",
+      "publisher": "Ministry of Commerce (PRC)",
+      "citation": "MOFCOM Announcement No. 69 of 2026",
+      "document": "Announcement",
+      "title": "公布对原产于美国、韩国和欧盟的进口三元乙丙橡胶所适用反倾销措施的期终复审裁定 (expiry review ruling on anti-dumping measures on EPDM from the U.S., Korea and the EU)",
+      "signed": "2026-12-19",
+      "published": "2026-12-19",
+      "url": "https://www.mofcom.gov.cn/zwgk/zcfb/art/2026/art_b5970796634446bfae47dabca3c466dd.html"
     }
   ]
 }

@@ -821,7 +821,7 @@
           "exportsUsd": 121169819,
           "rate": "7.5% + 10% + anti-dumping duty on EPDM, halobutyl and chloroprene rubber",
           "normalRate": "7.5% (MFN)",
-          "basis": "China MFN 7.5% for HS 4002.70 (WITS 2023); plus the 10% extra tariff on all U.S. goods (Tariff Commission Announcement No. 7 of 2025); China's 2018–2019 counter-tariffs add 5% (Annex 4) on EPDM (40027010, 40027090) unless the buyer holds an exclusion (Tariff Commission Announcements 2019 No. 3 and No. 4); anti-dumping duties: EPDM (40027010, 40027090) 214.9–222.0% for U.S. companies, kept during an expiry review that must end before December 20, 2026 (MOFCOM Announcement 2025 No. 81); halogenated butyl rubber (40023910, 40023990) 75.5% for all U.S. companies until August 2029 (Announcement 2024 No. 32); chloroprene rubber (40024910, 40024990) 151% for all U.S. companies until May 2028 (Announcement 2023 No. 17)"
+          "basis": "China MFN 7.5% for HS 4002.70 (WITS 2023); plus the 10% extra tariff on all U.S. goods (Tariff Commission Announcement No. 7 of 2025); China's 2018–2019 counter-tariffs add 5% (Annex 4) on EPDM (40027010, 40027090) unless the buyer holds an exclusion (Tariff Commission Announcements 2019 No. 3 and No. 4); anti-dumping duties: EPDM (40027010, 40027090) 214.9–222.0% for U.S. companies, kept for five more years from December 20, 2026 after an expiry review (MOFCOM Announcement 2026 No. 69); halogenated butyl rubber (40023910, 40023990) 75.5% for all U.S. companies until August 2029 (Announcement 2024 No. 32); chloroprene rubber (40024910, 40024990) 151% for all U.S. companies until May 2028 (Announcement 2023 No. 17)"
         },
         "4003": {
           "exportsUsd": 410004,
@@ -1617,6 +1617,16 @@
       "signed": "2026-11-05",
       "published": "2026-11-05",
       "url": "https://www.gov.br/mdic/pt-br/assuntos/camex/outros-documentos/notas/deferimentos/242a-reuniao-ordinaria-do-comite-executivo-de-gestao-gecex/extrato-publico-da-nota-tecnica-sei-no-1933-2026-mdic.pdf"
+    },
+    {
+      "id": "cn-mofcom-epdm-2026-69",
+      "publisher": "Ministry of Commerce (PRC)",
+      "citation": "MOFCOM Announcement No. 69 of 2026",
+      "document": "Announcement",
+      "title": "公布对原产于美国、韩国和欧盟的进口三元乙丙橡胶所适用反倾销措施的期终复审裁定 (expiry review ruling on anti-dumping measures on EPDM from the U.S., Korea and the EU)",
+      "signed": "2026-12-19",
+      "published": "2026-12-19",
+      "url": "https://www.mofcom.gov.cn/zwgk/zcfb/art/2026/art_b5970796634446bfae47dabca3c466dd.html"
     }
   ],
   "coverageNote": "The 9 markets shown take 83% of 2025 U.S. Chapter 40 exports. A customs union (the EU) is one market: its members share one tariff."

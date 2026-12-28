@@ -31,7 +31,7 @@
   "stats": [
     {
       "label": "Actions tracked",
-      "value": "42"
+      "value": "43"
     },
     {
       "label": "In force & cost these goods",
@@ -98,6 +98,19 @@
     }
   ],
   "changes": [
+    {
+      "id": "cn-epdm-ad-continued",
+      "date": "2026-12-19",
+      "type": "reference",
+      "countries": ["China"],
+      "title": "China keeps its 214.9–222.0% anti-dumping duties on U.S. EPDM rubber for five more years",
+      "before": "214.9–222.0% (kept during the expiry review)",
+      "now": "214.9–222.0% until December 2031",
+      "coversChapter": "no",
+      "status": "In force for five years from December 20, 2026",
+      "detail": "MOFCOM Announcement No. 69 of 2026 ended the expiry review opened under Announcement No. 81 of 2025. MOFCOM found that dumping and injury to China's industry would likely continue or recur if the duties ended, and on its recommendation the Customs Tariff Commission of the State Council kept the anti-dumping duties on EPDM (Chinese lines 4002.7010 and 4002.7090) from the U.S., Korea and the EU for five years from December 20, 2026, at the same rates: 214.9–222.0% for U.S. companies (Dow 222.0%, ExxonMobil 214.9%, Arlanxeo USA and Lion Copolymer Geismar 219.8%, all others 222.0%). The duty is charged on top of China's MFN rate and the 10% extra duty on all U.S. goods. It is a trade-remedy case, not a general counter-tariff.",
+      "sourceIds": ["cn-mofcom-epdm-2026-69", "cn-mofcom-epdm-2025-81"]
+    },
     {
       "id": "th-art-2026",
       "date": "2026-11-17",
@@ -1485,6 +1498,16 @@
       "signed": null,
       "published": "2026-01-12",
       "url": "https://apps.fas.usda.gov/newgainapi/api/Report/DownloadReportByFileName?fileName=Colombia+Closes+Countervailing+Duty+Case+on+US+Powdered+Milk+Without+Measures_Bogota_Colombia_CO2026-0001.pdf"
+    },
+    {
+      "id": "cn-mofcom-epdm-2026-69",
+      "publisher": "Ministry of Commerce (PRC)",
+      "citation": "MOFCOM Announcement No. 69 of 2026",
+      "document": "Announcement",
+      "title": "公布对原产于美国、韩国和欧盟的进口三元乙丙橡胶所适用反倾销措施的期终复审裁定 (expiry review ruling on anti-dumping measures on EPDM from the U.S., Korea and the EU)",
+      "signed": "2026-12-19",
+      "published": "2026-12-19",
+      "url": "https://www.mofcom.gov.cn/zwgk/zcfb/art/2026/art_b5970796634446bfae47dabca3c466dd.html"
     }
   ]
 }
