@@ -1,3 +1,4 @@
+import BlogSection from './components/BlogSection';
 import DoDAOHomeHero from './components/DoDAOHomeHero';
 import EarlierWork from './components/EarlierWork';
 import EngagementSteps from './components/EngagementSteps';
@@ -27,6 +28,9 @@ export default function DoDAOHome() {
 
       {/* Earlier AI agent + DeFi work, linking out to each product page */}
       <EarlierWork />
+
+      {/* Latest post, linking to /blogs */}
+      <BlogSection />
 
       <StartProject />
       <Footer showSiteLinks />

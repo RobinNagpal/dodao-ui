@@ -53,6 +53,7 @@ const siteColumns = [
   {
     title: 'Learn',
     links: [
+      { name: 'Blog', href: '/blogs' },
       { name: 'Docs', href: 'https://docs.dodao.io' },
       { name: 'AI Agent Bootcamp', href: '/home-section/dodao-io/education/ai-agent-bootcamp' },
       { name: 'Blockchain Bootcamp', href: '/home-section/dodao-io/education/blockchain-bootcamp' },
