@@ -29,8 +29,9 @@ import { CloudFrontInvalidationResult, invalidateCloudFrontPaths, invalidateClou
  * `sitemap-lastmod-utils.ts`) so the advertised date is never newer than the
  * content any edge cache serves. Only the admin-facing
  * `revalidateAllEtfTags*` helpers (2 wildcard paths per click), the
- * low-volume listing helpers, and the one-shot first-generation purge in
- * `save-etf-report-callback-utils.ts` still purge CloudFront. Mirrors
+ * low-volume listing helpers, the one-shot first-generation purge in
+ * `save-etf-report-callback-utils.ts`, and the purge when a user's paid
+ * (credits) regeneration completes (`credit-service.ts`) still purge CloudFront. Mirrors
  * `ticker-v1-cache-utils.ts`; the cached per-ETF endpoints are enumerated in
  * `deployments/insights-ui/cloudfront.tf`.
  */
@@ -42,15 +43,25 @@ const etfApiBase = (symbol: string, exchange: string) => `/api/koala_gains/etfs-
 export const etfAndExchangeTag = (symbol: string, exchange: string): `${typeof ETF_EXCHANGE_TAG_PREFIX}${string}` =>
   `${ETF_EXCHANGE_TAG_PREFIX}_${symbol.toUpperCase()}_${exchange.toUpperCase()}`;
 
+const etfEdgePaths = (symbol: string, exchange: string): string[] => [`/etfs/${exchange}/${symbol}*`, `${etfApiBase(symbol, exchange)}*`];
+
 /**
  * Purge the CloudFront edge for everything belonging to one ETF: its page tree
  * and its per-ETF API subtree. Two wildcard paths = 2 billable paths. Reserved
- * for admin actions and the one-shot first-generation purge — do NOT call from
- * per-save automated flows (see the file header).
+ * for admin actions, the one-shot first-generation purge and a completed paid
+ * (credits) run — do NOT call from per-save automated flows (see the file header).
  */
 export const purgeEtfEdgeCache = (symbol: string, exchange: string): void => {
-  invalidateCloudFrontPaths([`/etfs/${exchange}/${symbol}*`, `${etfApiBase(symbol, exchange)}*`]);
+  invalidateCloudFrontPaths(etfEdgePaths(symbol, exchange));
 };
+
+/**
+ * Awaited variant of `purgeEtfEdgeCache`, for callers that log or report the
+ * CloudFront outcome: the admin "Flush Cache" action and the paid (credits)
+ * regeneration settle in `credit-service.ts`.
+ */
+export const purgeEtfEdgeCacheAwaited = (symbol: string, exchange: string): Promise<CloudFrontInvalidationResult> =>
+  invalidateCloudFrontPathsAwaited(etfEdgePaths(symbol, exchange));
 
 export const revalidateEtfAndExchangeTag = (symbol: string, exchange: string) => {
   // Tag-only (no CloudFront purge): fired by automated pipelines — report
@@ -124,7 +135,7 @@ export const revalidateAllEtfTagsAwaited = async (symbol: string, exchange: stri
   for (const category of Object.values(EtfAnalysisCategory)) {
     revalidateTag(etfCategoryReportTag(symbol, exchange, category));
   }
-  return invalidateCloudFrontPathsAwaited([`/etfs/${exchange}/${symbol}*`, `${etfApiBase(symbol, exchange)}*`]);
+  return purgeEtfEdgeCacheAwaited(symbol, exchange);
 };
 
 /**

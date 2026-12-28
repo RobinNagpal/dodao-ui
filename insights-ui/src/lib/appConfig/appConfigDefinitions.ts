@@ -159,7 +159,7 @@ export const APP_CONFIG_DEFINITIONS: AppConfigDefinition[] = [
     key: 'STRIPE_CREDIT_PURCHASES_ENABLED',
     label: 'Enable buying credits (Stripe)',
     description:
-      'ON: users can buy report credits through Stripe Checkout. OFF (default): new checkouts are blocked; payments already in progress are still credited by the webhook. Balances live in Stripe, so spending existing credits also needs Stripe to be reachable — this switch does not keep spending working during a Stripe outage.',
+      'ON: users can buy report credits through Stripe Checkout — but only once STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET are both set; until then buying stays paused (Buy clicks are recorded as purchase interest). OFF (default): new checkouts are blocked; payments already in progress are still credited by the webhook. Balances live in Stripe, so spending existing credits also needs Stripe to be reachable — this switch does not keep spending working during a Stripe outage.',
     type: 'boolean',
     group: 'payments',
   },

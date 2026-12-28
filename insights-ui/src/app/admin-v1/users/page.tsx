@@ -24,6 +24,7 @@ interface User {
   role: UserRole;
   authProvider: string;
   createdAt: string;
+  signupPath: string | null;
   hasPortfolioManagerProfile: boolean;
   favouriteItemsCount: number;
 }
@@ -192,6 +193,7 @@ export default function Page() {
                       <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Name</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Role</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Signup Method</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Signed Up From</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Created Date</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Favourites</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Actions</th>

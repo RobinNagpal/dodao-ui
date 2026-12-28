@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 type FloatingReportCtaIcon = 'sparkles' | 'forward' | 'back';
 
 interface FloatingReportCtaBaseProps {
-  /** The headline on the pill, e.g. "Get the latest analysis". */
+  /** The headline on the pill, e.g. "See export tariffs". */
   label: string;
   /** Smaller second line, e.g. how stale the report is. */
   subLabel?: string | null;
@@ -41,9 +41,9 @@ const ICON_CLASSES = 'h-4 w-4 shrink-0';
 
 /**
  * Attention-grabbing call to action pinned to the bottom centre of the viewport,
- * visible as soon as the report opens. Either a button (`onClick`, e.g. the
- * stock/ETF "Get the latest analysis") or a link (`href`, e.g. the tariff
- * chapter's switch between its import and export pages).
+ * visible as soon as the report opens. Either a button (`onClick`) or a link
+ * (`href`, e.g. the tariff chapter's switch between its import and export
+ * pages). Stock/ETF reports use `StickyReportBar` instead.
  *
  * Rendered through a portal into `document.body` rather than in place. A
  * `position: fixed` element is positioned against the viewport *only* while no

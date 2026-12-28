@@ -1,3 +1,4 @@
+import { blogPosts } from '@/components/blogs/blogPosts';
 import { roboticsAreas } from '@/components/robotics-page/areas/roboticsAreas';
 import { useCases } from '@/components/robotics-page/use-cases/useCases';
 import { SITE_URL } from '@/utils/siteConfig';
@@ -14,6 +15,7 @@ const APP_DIR = path.join(process.cwd(), 'src', 'app');
  * route's `generateStaticParams` — a dynamic route missing here fails the build below.
  */
 const DYNAMIC_ROUTES: Record<string, string[]> = {
+  '/blogs/[slug]': blogPosts.map((post) => `/blogs/${post.slug}`),
   '/robotics/[area]': roboticsAreas.map((area) => `/robotics/${area.slug}`),
   '/robotics/use-cases/[slug]': useCases.map((useCase) => `/robotics/use-cases/${useCase.slug}`),
 };
@@ -43,7 +45,8 @@ function findPageRoutes(dir: string, segments: string[] = []): string[] {
 
 function priorityFor(route: string): number {
   if (route === '/') return 1.0;
-  if (route.startsWith('/robotics/') || route.startsWith('/home-section/dodao-io/products')) return 0.8;
+  if (route === '/robot-safety' || route === '/ml-safety-evaluation' || route.startsWith('/robotics/') || route.startsWith('/home-section/dodao-io/products'))
+    return 0.8;
   return 0.7;
 }
 

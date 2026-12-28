@@ -32,6 +32,8 @@ const siteColumns = [
   {
     title: 'Robotics',
     links: [
+      { name: 'Safety & security readiness', href: '/robot-safety' },
+      { name: 'ML evaluation for notified bodies', href: '/ml-safety-evaluation' },
       { name: 'Model or no model', href: '/robotics/model-or-no-model' },
       ...roboticsAreas.map((area) => ({ name: area.name, href: `/robotics/${area.slug}` })),
     ],
@@ -51,6 +53,7 @@ const siteColumns = [
   {
     title: 'Learn',
     links: [
+      { name: 'Blog', href: '/blogs' },
       { name: 'Docs', href: 'https://docs.dodao.io' },
       { name: 'AI Agent Bootcamp', href: '/home-section/dodao-io/education/ai-agent-bootcamp' },
       { name: 'Blockchain Bootcamp', href: '/home-section/dodao-io/education/blockchain-bootcamp' },

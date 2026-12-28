@@ -22,8 +22,6 @@ export interface RegenerateReportModalProps {
   generating: boolean;
   /** True while a just-finished Stripe checkout is being confirmed. */
   addingCredits?: boolean;
-  /** The admin buying switch; `null` while unknown (the pack picker then checks it itself). */
-  purchasesEnabled?: boolean | null;
   /** One-line notice above the body, e.g. after the balance changed under a spend. */
   notice?: string | null;
   onConfirm: () => void;
@@ -44,7 +42,6 @@ export default function RegenerateReportModal({
   statusLoading,
   generating,
   addingCredits = false,
-  purchasesEnabled = null,
   notice = null,
   onConfirm,
 }: RegenerateReportModalProps): JSX.Element {
@@ -88,7 +85,9 @@ export default function RegenerateReportModal({
       return (
         <Stack gap="md">
           <InlineCard padding="cozy">
-            <Text size="sm">Your new {reportLabel} report is already being made. It can take up to an hour. Refresh the page later to see it.</Text>
+            <Text size="sm">
+              Your new {reportLabel} report is already being made. It can take up to an hour. You can follow its progress on the My Credits page.
+            </Text>
           </InlineCard>
           <Text size="xs" tone="muted">
             You won&apos;t be charged again.
@@ -107,11 +106,11 @@ export default function RegenerateReportModal({
             <Text size="sm">
               Regenerating the {reportLabel} report costs {formatCredits(CREDITS_PER_REPORT)}. You have {formatCredits(credits)}.
             </Text>
-            {purchasesEnabled !== false && (
-              <Text size="xs" tone="muted">
-                Pick a pack below. After you pay, you will come right back here.
-              </Text>
-            )}
+            {/* Shown even while buying is paused: nothing hints at the pause
+                until the Buy click, which is what records the interest. */}
+            <Text size="xs" tone="muted">
+              Pick a pack below. After you pay, you will come right back here.
+            </Text>
           </Stack>
           <BuyCreditsPanel layout="list" source="regenerate-modal" />
         </Stack>

@@ -3,9 +3,11 @@
 import { useCheckoutReturn } from '@/hooks/useCheckoutReturn';
 import { publishCreditBalance, useCreditBalance, useCreditBalanceProvider } from '@/hooks/useCreditBalance';
 import { usePurchasesEnabled } from '@/hooks/usePurchasesEnabled';
-import FloatingReportCta from '@/components/ui/FloatingReportCta';
 import ReportFreshnessBar from '@/components/ui/credits/ReportFreshnessBar';
 import RegenerateButton from '@/components/ui/credits/RegenerateButton';
+import StickyReportBar from '@/components/ui/credits/StickyReportBar';
+import { SITE_TOP_NAV_ID } from '@/components/core/TopNav/topNavId';
+import { useScrolledPast } from '@/hooks/useScrolledPast';
 import StatusBadge from '@/components/ui/StatusBadge';
 import { CREDITS_PER_REPORT, ReportGenerationStatusResponse, ReportTargetRequest, TriggerReportGenerationResponse } from '@/types/credits';
 import { KoalaGainsSession } from '@/types/auth';
@@ -20,6 +22,7 @@ import getBaseUrl from '@dodao/web-core/utils/api/getBaseURL';
 import { CreditReportKind, ReportSpendStatus } from '@prisma/client';
 import { useSession } from 'next-auth/react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 
 // Both are only needed once the user actually engages with the control, so they
@@ -36,6 +39,21 @@ const REFUSED_OUTCOME_MESSAGES: Record<string, string> = {
   TooManyInProgress: 'You already have 3 reports generating. Please wait for one to finish.',
   TemporarilyUnavailable: 'This report is failing to generate right now. Please try again later.',
 };
+/** From this age on, a line under the date invites the reader to regenerate. */
+const REGENERATE_HINT_AFTER_DAYS = 30;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * The invitation under the date of an older report. Worded around what the
+ * reader gets (fresh numbers), never calling the report old or out of date:
+ * that phrasing is what search engines and readers would treat as a staleness
+ * signal. The line is also `data-nosnippet` (see ReportFreshnessBar).
+ */
+const REGENERATE_HINT = 'Want the most recent figures? Click Regenerate to get a fresh analysis with the latest prices and financials.';
+
+/** Where the user goes right after starting a report, to follow its progress. */
+const CREDITS_PAGE_PATH = '/credits';
+
 const GENERIC_REFUSED_MESSAGE = 'We could not start this report right now. You have not been charged. Please try again later.';
 
 export interface ReportGenerationControlProps {
@@ -76,6 +94,7 @@ export default function ReportGenerationControl({
   const sessionLoading = sessionStatus === 'loading';
 
   const { showNotification } = useNotificationContext();
+  const router = useRouter();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   // Once mounted the modal stays mounted, so closing it plays its exit
@@ -123,6 +142,9 @@ export default function ReportGenerationControl({
   const age = now ? formatReportAge(reportDate, now) : null;
   const generatedAt = formatReportGeneratedDate(reportDate);
   const generatedAtWithAge = generatedAt && age ? `${generatedAt} (${age})` : generatedAt;
+  // Only known after mount (needs the clock), so the server HTML never carries it.
+  const reportTime = reportDate ? new Date(reportDate).getTime() : NaN;
+  const showRegenerateHint = now !== null && !Number.isNaN(reportTime) && now - reportTime > REGENERATE_HINT_AFTER_DAYS * MS_PER_DAY;
 
   // The user's own history with this report, shown under the main date.
   // Same badges as the credits page history, so a state looks the same everywhere.
@@ -190,8 +212,10 @@ export default function ReportGenerationControl({
   const canAffordFromBalance = typeof balance === 'number' && balance >= CREDITS_PER_REPORT;
   const purchasesEnabled = usePurchasesEnabled(!sessionLoading && (!session || (balance !== undefined && !canAffordFromBalance)));
 
-  // With buying off, the floating CTA is only for users who can actually
-  // regenerate; for anyone else it would lead to a dead end.
+  // With the switch off, the floating CTA is only for users who can actually
+  // regenerate; for anyone else it would lead to a dead end. With the switch on
+  // but the Stripe keys missing it stays: buying then lands on the "paused"
+  // modal, which records the click as purchase interest.
   const ctaUseful = canAffordFromBalance || purchasesEnabled !== false;
 
   const handleConfirm = async () => {
@@ -209,7 +233,7 @@ export default function ReportGenerationControl({
     if (outcome === 'InsufficientCredits') {
       // Balance changed under us (another tab spent it). The modal re-renders
       // into its buy state off the refreshed status rather than erroring.
-      setModalNotice(purchasesEnabled === false ? 'Your balance changed.' : 'Your balance changed — pick a pack to continue.');
+      setModalNotice('Your balance changed — pick a pack to continue.');
       notifyCreditsChanged();
       return;
     }
@@ -221,10 +245,13 @@ export default function ReportGenerationControl({
         message:
           outcome === 'AlreadyInProgress'
             ? `Your ${symbol} report is already being generated. You have not been charged again.`
-            : `Generating a new ${symbol} report. This can take up to an hour. Refresh the page later to see it.`,
+            : `Generating a new ${symbol} report. You can follow its progress here.`,
       });
       // Re-reads the status, which now reports the run as in progress.
       notifyCreditsChanged();
+      // The credits page shows every report being generated, newest first, with
+      // its progress, so the user can watch it instead of refreshing this page.
+      router.push(CREDITS_PAGE_PATH);
       return;
     }
 
@@ -239,9 +266,14 @@ export default function ReportGenerationControl({
     notifyCreditsChanged();
   };
 
-  // The floating CTA sits above the page (z-40) but below nothing that a
-  // `relative z-10` modal establishes, so it is hidden while a dialog is open.
+  // Hidden while a dialog is open, so it never competes with the modal.
   const dialogOpen = isModalOpen || isLoginPopupOpen;
+
+  // The sticky bar takes over the top edge as soon as the site navbar has
+  // scrolled out of view — a very short scroll, so the action stays in reach.
+  const navbarScrolledAway = useScrolledPast(SITE_TOP_NAV_ID);
+  // Closed for the rest of this page view; it comes back on the next page.
+  const [stickyBarDismissed, setStickyBarDismissed] = useState(false);
 
   return (
     <>
@@ -249,13 +281,14 @@ export default function ReportGenerationControl({
         <ReportFreshnessBar
           generatedAt={generatedAtWithAge}
           action={
-            // Phones only: from `md` up the floating CTA below is the regenerate
-            // action, and showing both at once would just be clutter.
+            // Every screen size, right after the date it refreshes. Same flow as
+            // the floating CTA: the modal when signed in, the login prompt when not.
             // Hidden entirely while the user's own run is going (the note below
             // says so). No polling: the new report shows up on the next page load.
-            !generationInProgress && <RegenerateButton visibility="mobileOnly" loading={generating} onClick={openModal} />
+            !generationInProgress && <RegenerateButton size="sm" loading={generating} onClick={openModal} />
           }
           note={historyNote}
+          hint={showRegenerateHint && !generationInProgress ? REGENERATE_HINT : undefined}
         />
       ) : (
         // Sub-report page: the button alone, in the slot the full-report link
@@ -263,17 +296,24 @@ export default function ReportGenerationControl({
         !generationInProgress && <RegenerateButton visibility="mobileOnly" loading={generating} onClick={openModal} />
       )}
 
-      {/* The inline button above competes with the comparison / competition /
-          favourite actions, so the same action is repeated as a floating CTA —
-          visible from the moment the page opens, no scroll needed. Shown to
-          logged-out visitors too: `openModal` sends them to the login prompt
-          first. Tablet and up only; phones keep the inline button alone. */}
-      {!generationInProgress && !dialogOpen && ctaUseful && (
-        <FloatingReportCta
-          label="Get the latest analysis"
-          subLabel={age ? `This report was generated ${age}` : null}
+      {/* Once the navbar has scrolled away, the same action comes back as a
+          bar pinned to the top: a reminder of how old the report is, in reach
+          from anywhere further down. Shown to logged-out visitors too:
+          `openModal` sends them to the login prompt first. */}
+      {!generationInProgress && ctaUseful && (
+        <StickyReportBar
+          visible={navbarScrolledAway && !dialogOpen && !stickyBarDismissed}
+          message={
+            age
+              ? `This report was generated ${age}. Prices and numbers may have changed since.`
+              : 'Prices and numbers may have changed since this report was generated.'
+          }
+          shortMessage={age ? `Generated ${age}` : 'Want the latest numbers?'}
+          actionLabel="Get the latest analysis"
+          shortActionLabel="Update"
           loading={generating}
-          onClick={openModal}
+          onAction={openModal}
+          onDismiss={() => setStickyBarDismissed(true)}
         />
       )}
 
@@ -287,7 +327,6 @@ export default function ReportGenerationControl({
           statusLoading={statusLoading}
           generating={generating}
           addingCredits={checkoutReturn === 'confirming'}
-          purchasesEnabled={purchasesEnabled}
           notice={modalNotice}
           onConfirm={handleConfirm}
         />

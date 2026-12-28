@@ -1,8 +1,16 @@
-import { getAppConfigBoolean } from '@/lib/appConfig/appConfig';
 import { prisma } from '@/prisma';
-import { CREDIT_CURRENCY, CreateCheckoutSessionRequest, CreateCheckoutSessionResponse, getCreditPack } from '@/types/credits';
+import {
+  CREDIT_CURRENCY,
+  CREDIT_PURCHASE_INTEREST_SOURCES,
+  CreateCheckoutSessionRequest,
+  CreateCheckoutSessionResponse,
+  CreditPack,
+  getCreditPack,
+} from '@/types/credits';
+import { KoalaGainsSpaceId } from '@/types/koalaGainsConstants';
+import { notifyAdminOfCreditActivity } from '@/utils/credits/admin-credit-alerts';
 import { buildCheckoutReturnUrls, getCheckoutReturnOrigin } from '@/utils/credits/checkout-urls';
-import { getStripeClient } from '@/utils/credits/stripe-client';
+import { areCreditPurchasesAvailable, getStripeClient } from '@/utils/credits/stripe-client';
 import { logError } from '@dodao/web-core/api/helpers/adapters/errorLogger';
 import { withLoggedInUser } from '@dodao/web-core/api/helpers/middlewares/withErrorHandling';
 import { DoDaoJwtTokenPayload } from '@dodao/web-core/types/auth/Session';
@@ -20,6 +28,37 @@ const CHECKOUT_BRANDING: Stripe.Checkout.SessionCreateParams.BrandingSettings = 
   button_color: '#384aff',
   border_style: 'rounded',
 };
+
+const MAX_PAGE_PATH_LENGTH = 500;
+
+/**
+ * Saves the Buy click as purchase interest (kind "checkout") before anything goes to Stripe, so
+ * every user who wanted to buy is counted, even if Stripe then fails or they never pay. Never
+ * throws: a failed write is logged and checkout carries on. Returns the row id, or null.
+ */
+async function recordCheckoutInterest(userId: string, pack: CreditPack, body: CreateCheckoutSessionRequest): Promise<string | null> {
+  try {
+    const source = body.source && CREDIT_PURCHASE_INTEREST_SOURCES.includes(body.source) ? body.source : 'credits-page';
+    const pagePath = typeof body.returnPath === 'string' && body.returnPath ? body.returnPath.slice(0, MAX_PAGE_PATH_LENGTH) : null;
+    const row = await prisma.creditPurchaseInterest.create({
+      data: {
+        userId,
+        spaceId: KoalaGainsSpaceId,
+        packKey: pack.key,
+        credits: pack.credits,
+        amountInCents: pack.amountInCents,
+        source,
+        pagePath,
+        kind: 'checkout',
+      },
+      select: { id: true },
+    });
+    return row.id;
+  } catch (error) {
+    console.error('[checkout-session] Could not record checkout interest', { userId, packKey: pack.key }, error instanceof Error ? error.message : error);
+    return null;
+  }
+}
 
 /**
  * Idempotency key for creating this user's customer. Stripe rejects a key
@@ -99,9 +138,12 @@ async function getOrCreateStripeCustomer(
 // verify the session with Stripe; nothing the browser sends is trusted.
 async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload): Promise<CreateCheckoutSessionResponse> {
   // Admin kill switch (App Settings → Payments) for when Stripe is having
-  // issues. It only blocks buying; spending isn't gated here, but spending also
-  // reads and charges the Stripe ledger, so it can fail while Stripe is down.
-  if (!(await getAppConfigBoolean('STRIPE_CREDIT_PURCHASES_ENABLED'))) {
+  // issues, plus the Stripe keys it needs: switched on before they are set,
+  // checkout stays blocked. It only blocks buying; spending isn't gated here,
+  // but spending also reads and charges the Stripe ledger, so it can fail while
+  // Stripe is down. The client reacts to this refusal by showing its "buying is
+  // paused" modal and recording the click as purchase interest.
+  if (!(await areCreditPurchasesAvailable())) {
     throw new Error('Buying credits is temporarily unavailable. Please try again later.');
   }
 
@@ -112,6 +154,8 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
   if (!pack) {
     throw new Error(`Unknown credit pack: ${body.packKey}`);
   }
+
+  const interestId = await recordCheckoutInterest(userId, pack, body);
 
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
@@ -163,6 +207,23 @@ async function postHandler(req: NextRequest, userContext: DoDaoJwtTokenPayload):
   if (!session.url) {
     throw new Error('Stripe did not return a checkout URL');
   }
+
+  if (interestId) {
+    // Links the click to its checkout, so the purchase can mark it as paid. Best effort.
+    await prisma.creditPurchaseInterest
+      .update({ where: { id: interestId }, data: { checkoutSessionId: session.id } })
+      .catch((error) => console.error('[checkout-session] Could not link checkout interest to its session', interestId, session.id, error));
+  }
+
+  // Not awaited: the alert must never delay the redirect to Stripe. It catches its own errors.
+  void notifyAdminOfCreditActivity({
+    kind: 'checkout-started',
+    userId: user.id,
+    credits: pack.credits,
+    amountInCents: pack.amountInCents,
+    context: typeof body.returnPath === 'string' ? body.returnPath.slice(0, 200) : null,
+    checkoutSessionId: session.id,
+  });
 
   return { checkoutUrl: session.url };
 }

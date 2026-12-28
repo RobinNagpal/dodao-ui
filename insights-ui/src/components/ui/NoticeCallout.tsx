@@ -25,12 +25,19 @@ const noticeCallout = cva('rounded-lg px-3 py-2 text-sm', {
 
 export type NoticeCalloutProps = VariantProps<typeof noticeCallout> & {
   children: React.ReactNode;
+  /**
+   * Warnings and dangers are `role="alert"` by default, so a screen reader reads
+   * them out the moment they appear. Pass `false` for a notice that is simply
+   * part of the page when it loads, so it doesn't cut off the page title.
+   */
+  announce?: boolean;
   className?: string;
 };
 
-export default function NoticeCallout({ tone, children, className }: NoticeCalloutProps): React.JSX.Element {
+export default function NoticeCallout({ tone, children, announce = true, className }: NoticeCalloutProps): React.JSX.Element {
+  const urgent = tone === 'warning' || tone === 'danger';
   return (
-    <div role={tone === 'warning' || tone === 'danger' ? 'alert' : 'status'} className={cn(noticeCallout({ tone }), className)}>
+    <div role={urgent && announce ? 'alert' : 'status'} className={cn(noticeCallout({ tone }), className)}>
       {children}
     </div>
   );

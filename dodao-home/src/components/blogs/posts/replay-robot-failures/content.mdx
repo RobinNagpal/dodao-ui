@@ -1,0 +1,208 @@
+import { QuickFixChart, ReplayStepsChart, SimulatorHelpsChart } from './charts';
+
+<KeyPoints>
+
+- When a robot fails far away, its log is often all you have. Replaying means using that log to make the same failure happen again in a simulator.
+- Playing back the recorded commands is not enough. In our simulation it repeated only 4 of 200 crashes. With the right data and the right fault, we repeated 177.
+- A saved failure is also the best test for a fix. Our quickest fix looked good until we checked it against each cause.
+
+</KeyPoints>
+
+This is the second of our detailed posts on the [five robotics software jobs](/blogs/robotics-software-focus-2027) that we expect to stay with people. In that post we called this area fleet operations. A **fleet** is all the robots a company has running, and somebody has to find out why one of them failed.
+
+We explain how replay works, show an experiment you can run yourself, and list what a robot should record.
+
+## A robot fails and nobody is there
+
+A delivery robot hits a door frame in a warehouse at 3 a.m. By the morning, somebody has moved it and it works again. The customer wants to know why it happened and whether it will happen tomorrow.
+
+The engineer has a log file. It holds what the robot measured, what its software decided, and what it told the motors. It doesn't hold the reason. The floor may have been wet. The camera may have been slow. The load may have been heavier than usual.
+
+You could guess, change something and wait for the next crash. Replay is the alternative:
+
+<StepFlow
+  highlight="Make it fail again"
+  steps={[
+    { title: 'Read the log', text: 'Cut out the minute around the failure' },
+    { title: 'Make it fail again', text: 'Same place, same way, in a simulator' },
+    { title: 'Find the cause', text: 'Try each possible fault and compare' },
+    { title: 'Test the fix', text: 'Run it against this failure and all the old ones' },
+  ]}
+/>
+
+The second step matters most. Until you can make a failure happen when you want it to, you can't be sure that you understand it or that you have fixed it.
+
+## Why replay makes AI better at this too
+
+You might expect AI to read the log and tell you the answer. Researchers [tested this in November 2026](https://arxiv.org/abs/2611.23816). They planted faults in simulated robot navigation software and asked four AI models to name the cause from measurements.
+
+<SimulatorHelpsChart />
+
+From measurements alone, the best model was right in 38 of 94 cases. When the models could also see what a simulator shows for each possible fault, they were right in 89 to 94.
+
+The same study found that asking the models to predict the simulator's output themselves gave no measurable gain. They needed the real simulator. So as AI gets better at searching logs, the person who can build a simulator that repeats the failure becomes more useful.
+
+## Two kinds of replay
+
+There are [two ways to replay a log](https://www.appliedintuition.com/blog/closed-loop-log-replay), and they answer different questions.
+
+**Play back the commands.** You send the recorded motor commands to a simulated robot. The robot's software doesn't run. This tells you whether the simulator moves like the real machine.
+
+**Run the software again.** You put the simulated robot in the same starting situation and let its own software decide. This is harder, but it is the only way to test a fix, because the new software has to be able to make a different decision.
+
+You usually need both: the first to trust the simulator, and the second to find the cause.
+
+## Our experiment: 200 crashes in a doorway
+
+We wrote a small simulation of a wheeled robot that has to drive through a 90 cm doorway. In each run, one hidden thing was wrong:
+
+- a **slipping wheel**, on a wet part of the floor
+- a **late camera**, so the software acts on an old position
+- **slow motors**, because of a heavy load
+
+The robot also had everyday problems: a slightly noisy camera, and a control loop that sometimes missed a beat. We kept 200 runs that hit the door frame. Then we tried to repeat each crash using only its log.
+
+<ReplayStepsChart />
+
+**Commands only: 4 of 200.** We assumed the robot started in the middle, facing straight ahead. It never does exactly that, and a small error in direction grows with every metre.
+
+**With the exact start position: 40.** This is cheap to record, and it made the biggest difference among the simple steps.
+
+**With the missed beats: 63.** Sometimes the robot didn't act on a new command and kept following the old one. If the log shows only the commands and not when they were used, that is lost.
+
+**With the software running again and the right fault: 177.** The simulator was too healthy before. It had good grip, a fast camera and strong motors. When we added the fault that matched the log, most crashes came back.
+
+The other 23 crashes did not repeat closely enough. In a real project you would go back and ask what else the log is missing.
+
+You can [download the script](/blogs/code/failure_replay.py) and run it with nothing but Python. It takes a few seconds.
+
+## Finding the cause
+
+To find the fault for each crash, we didn't study the log by eye. We tried each of the three faults at ten sizes, ran the robot's software again each time, and kept the run that stayed closest to the recorded path.
+
+```python
+def find_cause(case):
+    best = None
+    missed = [entry["missed"] for entry in case["log"]]
+    for name, sizes in GUESSES.items():      # slip, camera delay, slow motors
+        for size in sizes:
+            fault = {**HEALTHY, name: size}
+            replay, crash = drive(case["start"], fault, missed=missed)
+            gap = mismatch(case["log"], replay)   # average distance from the log
+            if best is None or gap < best[0]:
+                best = (gap, name, fault, crash)
+    return best
+```
+
+It named the right fault in 199 of 200 crashes.
+
+Please don't expect that on a real robot. We had only three possible faults, we knew the list, and our simulator worked exactly like our "real" robot. In real life the cause may be something you didn't think of. The method still helps you there: if no fault on your list comes close to the log, the list is incomplete.
+
+## A quick fix can hide the cause
+
+Now the part that saves money. Someone suggests a simple fix: make the robot drive 40% slower. We ran all 200 saved crashes again with that change, and 157 of them no longer happened. Many teams would release it.
+
+Then we split the result by cause.
+
+<QuickFixChart />
+
+Driving slower solved the slipping wheel and the slow motors. With a late camera, 43 of 67 robots still crashed.
+
+So we tried a fix for the real cause. The software used the commands it had already sent to work out where the robot should be now, instead of trusting the old picture. That solved 66 of the 67 late-camera crashes, at full speed. It did nothing for the slipping wheel.
+
+There are two lessons here. Always check a fix against each cause separately, because a good average can hide a bad case. And keep every failure you have repeated. Together they become a test that every future version has to pass.
+
+## What a robot should record
+
+Many replays fail because something was never written down. This is the list we would start with.
+
+<DataTable
+  columns={['Record', 'Why you will need it']}
+  rows={[
+    ['Exact start position', 'Small errors at the start become large ones later'],
+    ['Commands, with the time each was sent and used', 'Shows delays and missed beats'],
+    ['Sensor readings, with the time they were taken', 'The time they arrived is not the same thing'],
+    ['Versions of the software, model and settings', 'You can only repeat a run with the same code'],
+    ['Robot details: tool, load, battery, tyre or pad wear', 'These change how the robot moves'],
+    ['Random seeds used by the AI model', 'Without them the model may choose differently'],
+    ['What people did: stops, restarts, moved objects', 'Sometimes this is the whole explanation'],
+  ]}
+/>
+
+You can't keep everything, because camera images fill disks quickly. ROS 2, the common software framework for robots, has [a snapshot mode](https://github.com/ros2/rosbag2) for this. It keeps the latest messages in memory and writes them to disk only when something asks for it, such as a crash or an emergency stop.
+
+Check for lost messages as well. The ROS 2 recorder can report how many it missed. A log with silent gaps will send you after the wrong cause.
+
+## Where replay goes wrong
+
+- **The simulator isn't repeatable.** Run the same replay twice and check that you get the same result. MuJoCo, a popular free simulator, [gives identical results](https://mujoco.readthedocs.io/en/stable/programming/simulation.html) from the same complete saved state, but you have to save all of it, and not only the positions.
+- **It looks right but isn't.** The authors of [a December 2026 paper](https://arxiv.org/abs/2612.26114) warn that a replay can look convincing and still not predict how the real robot will behave. Compare numbers with the log, not only the video.
+- **Contact is hard.** Our robot only had to avoid a door frame. Gripping, sliding and pushing objects depend on friction, which is much harder to match.
+- **You stop at the first good match.** Two different faults can look alike. Look for a test that would separate them, such as the same route at a different speed.
+
+## Libraries and ideas to know
+
+You don't need all of these to start. The ideas come first, because libraries change and ideas stay.
+
+### The ideas
+
+- **Open loop and closed loop:** the engineering names for the two kinds of replay above. Playing back commands is open loop. Letting the software decide again is closed loop.
+- **Determinism:** the same input always gives the same result. Without it, you can't tell whether your fix worked or you were lucky.
+- **Time synchronisation:** making the camera, the motors and the computer agree on what time it is. Otherwise the order of events in the log can be wrong.
+- **Simulated time:** letting the log or the simulator control the clock. ROS 2 [supports this](https://design.ros2.org/articles/clock_and_time.html), so the same software can run on old data.
+- **System identification:** finding the real friction, weight or delay from recorded movement. Our `find_cause` function is a very small version of it.
+- **Fault injection:** breaking something on purpose, such as adding a delay, to see what the failure looks like.
+- **Regression test:** an old failure that is run again after every change, so it can't quietly come back.
+
+### The libraries
+
+**To record**
+
+- [rosbag2](https://github.com/ros2/rosbag2): the standard recorder for ROS 2. It records, plays back, and can control the clock while it does.
+- [MCAP](https://mcap.dev/): the file format that ROS 2 now uses for recordings by default. It also works without ROS.
+- [ros2_tracing](https://github.com/ros2/ros2_tracing): shows what the software was doing and when, which helps to find delays. It works on Linux only.
+
+**To look at the log**
+
+- [Foxglove](https://foxglove.dev/) and [Rerun](https://rerun.io/): show camera images, 3D positions and numbers together on one timeline.
+- [PlotJuggler](https://plotjuggler.io/): the quick way to plot signals, and to compare several runs on one chart.
+
+**To repeat the failure**
+
+- [MuJoCo](https://mujoco.readthedocs.io/en/stable/python.html): a good choice for arms and contact. Its `mujoco.sysid` toolbox fits a simulator to recorded robot movement, including sensor and motor delays. It is the serious version of what our script does.
+- [Gazebo](https://gazebosim.org/): the usual choice for a whole robot running ROS 2.
+- [Isaac Sim](https://github.com/isaac-sim/IsaacSim): a good choice when the camera image matters. It needs a strong NVIDIA graphics card.
+
+**To find the cause and keep it fixed**
+
+- [SciPy](https://docs.scipy.org/doc/scipy/tutorial/optimize.html) and [Optuna](https://optuna.org/): search for the fault size that fits the log best. Our script tries 30 options. These handle far more.
+- [pytest](https://docs.pytest.org/) and [launch_testing](https://docs.ros.org/en/rolling/p/launch_testing/): turn saved failures into tests. The second one starts a full ROS 2 system for each test.
+- [git bisect](https://git-scm.com/docs/git-bisect): finds which code change caused a failure. It works very well once a replay can say "pass" or "fail" by itself.
+
+If you only have time for three, learn **rosbag2 with MCAP, Foxglove or Rerun, and MuJoCo**. Together they cover recording a failure, seeing it and repeating it.
+
+## What AI will do, and what stays with you
+
+<WhoDoesWhat
+  ai="Searching thousands of logs, grouping similar failures, writing the scripts that convert log formats, and trying many possible faults overnight."
+  people="Decide what to record before anything fails, make the simulator behave like the real robot, think of causes that aren't on the list, and judge whether a fix is real."
+  tools="Python, rosbag2 with MCAP, Foxglove or Rerun, MuJoCo or Gazebo, and pytest."
+  start="Follow the four-week plan below."
+/>
+
+Companies hire for this as well. FieldAI has advertised for [a triage engineer](https://jobs.lever.co/field-ai/1f75d9aa-0411-4f29-805d-a62720cbdeb2) whose work is to reproduce what robots did in the field, find the root cause, and turn it into fixes and tests.
+
+## Build your first replay tool in four weeks
+
+1. **Week 1: run ours.** Download [the script](/blogs/code/failure_replay.py). Remove one thing from the log, such as the missed beats, and see how many crashes you can still repeat.
+2. **Week 2: add a surprise.** Ask a friend to add a fourth fault without telling you what it is. Work out from the logs that your list is incomplete.
+3. **Week 3: use real tools.** Run a simulated robot in ROS 2 and Gazebo, both free. Record a drive with `ros2 bag record -a`, open it in Foxglove or Rerun, and replay it.
+4. **Week 4: make it a test.** Save five failures. Write one pytest command that replays all of them and says which still fail. Run it automatically whenever the code changes.
+
+Then write one page on a single failure: what happened, how you repeated it, what caused it, and how you know the fix works. A short, clear failure report is one of the best things you can show a robotics employer.
+
+## What to read next
+
+If you missed it, the post before this one is about preventing harm in the first place: [how to build a safety guard around an AI robot model](/blogs/robot-safety-guard).
+
+Do you have a robot failure that nobody can explain? [Tell us about it](mailto:info@dodao.com).

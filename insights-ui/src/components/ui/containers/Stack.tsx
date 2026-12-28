@@ -35,8 +35,10 @@ const stack = cva('flex', {
     wrap: { true: 'flex-wrap', false: '' },
     mt: { none: '', sm: 'mt-2', md: 'mt-3', lg: 'mt-4', xl: 'mt-6' },
     mb: { none: '', sm: 'mb-2', md: 'mb-4', lg: 'mb-6' },
+    /** `phone`: extra side padding below `sm`, where `PageWrapper` leaves only 4px to the screen edge. */
+    gutter: { none: '', phone: 'px-3 sm:px-0' },
   },
-  defaultVariants: { direction: 'col', gap: 'none', wrap: false, mt: 'none', mb: 'none' },
+  defaultVariants: { direction: 'col', gap: 'none', wrap: false, mt: 'none', mb: 'none', gutter: 'none' },
 });
 
 type StackElement = 'div' | 'ul' | 'ol' | 'section' | 'header' | 'footer';
@@ -48,7 +50,7 @@ export type StackProps = VariantProps<typeof stack> & {
   className?: string;
 };
 
-export default function Stack({ children, className, as = 'div', direction, gap, align, justify, wrap, mt, mb }: StackProps): React.JSX.Element {
+export default function Stack({ children, className, as = 'div', direction, gap, align, justify, wrap, mt, mb, gutter }: StackProps): React.JSX.Element {
   const Tag = as;
-  return <Tag className={cn(stack({ direction, gap, align, justify, wrap, mt, mb }), className)}>{children}</Tag>;
+  return <Tag className={cn(stack({ direction, gap, align, justify, wrap, mt, mb, gutter }), className)}>{children}</Tag>;
 }

@@ -20,7 +20,7 @@ export interface ReportSectionHeaderProps {
   actionLabel?: React.ReactNode;
   /**
    * Phone-only action (the regenerate button). It takes the slot the full-report
-   * link vacates on narrow screens; on `md`+ the floating CTA covers it instead.
+   * link vacates on narrow screens; on `md`+ the sticky freshness bar covers it instead.
    */
   action?: React.ReactNode;
   /** Optional extra row under the meta line (e.g. metadata badges). */

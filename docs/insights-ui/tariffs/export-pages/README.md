@@ -65,9 +65,9 @@ agents never overwrite each other: set coverage, add a measure or event, add a m
 entries, `docs/insights-ui/tasks/export-library-merge.py` merges them into every chapter's tariff-updates page
 without touching written text.
 
-**Sitemap:** export pages are left out of `/industry-tariff-report/sitemap.xml` for now, while their
-content is being finalized. When they are ready to be indexed, add them back in
-`src/app/industry-tariff-report/sitemap.xml/route.ts`.
+**Sitemap:** `/industry-tariff-report/sitemap.xml` lists all five export pages of every chapter registered in
+`EXPORTS_BY_SLUG`, each with its own `page.lastCheckedAt` as `lastmod`
+(`src/app/industry-tariff-report/sitemap.xml/route.ts`). Registering a chapter adds its export pages there.
 
 ## Writing rules for every export page
 

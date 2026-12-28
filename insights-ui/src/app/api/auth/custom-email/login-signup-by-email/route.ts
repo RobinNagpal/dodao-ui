@@ -1,6 +1,7 @@
 import { prisma } from '@/prisma';
 import { createHash } from '@dodao/web-core/api/auth/createHash';
 import { defaultNormalizer, isLikelySpamEmail, randomString, sendVerificationRequest } from '@dodao/web-core/api/auth/custom-email/send-verification';
+import { toSignupPath } from '@/util/auth/signupPath';
 import { logError } from '@dodao/web-core/api/helpers/adapters/errorLogger';
 import { withErrorHandlingV2 } from '@dodao/web-core/api/helpers/middlewares/withErrorHandling';
 import { PredefinedSpaces } from '@dodao/web-core/src/utils/constants/constants';
@@ -26,7 +27,7 @@ export interface ErrorResponse {
   error: string;
 }
 
-const createUser = async (user: { email: string }, spaceId: string) => {
+const createUser = async (user: { email: string }, spaceId: string, signupPath: string | null) => {
   console.log('[login-signup-by-email] Creating new user:', {
     email: user.email,
     spaceId,
@@ -41,6 +42,7 @@ const createUser = async (user: { email: string }, spaceId: string) => {
         emailVerified: new Date(),
         authProvider: 'email',
         username: user.email,
+        signupPath,
       },
       update: {
         emailVerified: new Date(),
@@ -136,7 +138,8 @@ async function postHandler(req: NextRequest): Promise<LoginSignupByEmailResponse
 
     if (!user) {
       console.log('[login-signup-by-email] User not found, creating new user');
-      await createUser(defaultUser, spaceId);
+      // The page the login popup was opened on (the email link returns there too).
+      await createUser(defaultUser, spaceId, toSignupPath(getSafeCallbackPath(reqBody.callbackPath)));
     } else {
       console.log('[login-signup-by-email] Using existing user:', {
         userId: user.id,

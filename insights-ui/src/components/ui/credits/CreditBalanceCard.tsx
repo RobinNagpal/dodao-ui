@@ -26,7 +26,7 @@ export default function CreditBalanceCard({ credits, reserved = 0, label = 'Your
       </span>
       {reserved > 0 && (
         <span className="mt-0.5 block text-xs text-muted">
-          +{reserved} {creditsLabel(reserved)} in use for reports being made
+          {reserved} more {creditsLabel(reserved)} held for reports in progress
         </span>
       )}
     </div>
