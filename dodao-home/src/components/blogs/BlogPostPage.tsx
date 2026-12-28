@@ -2,7 +2,8 @@ import { Footer } from '@/components/home/DoDAOHome/components/Footer';
 import StartProject from '@/components/home/DoDAOHome/components/StartProject';
 import { SITE_URL } from '@/utils/siteConfig';
 import { blogMdxComponents } from './blogMdxComponents';
-import { BlogPost, formatPostDate } from './blogPosts';
+import BlogCard from './BlogCard';
+import { BlogPost, blogPosts, formatPostDate } from './blogPosts';
 import { postContent } from './postContent';
 import { getPostOutline } from './postOutline';
 
@@ -11,6 +12,7 @@ const COLUMN = 'mx-auto max-w-[50rem] px-4 sm:px-8';
 
 export default function BlogPostPage({ post }: { post: BlogPost }) {
   const Content = postContent[post.slug];
+  const otherPosts = blogPosts.filter((other) => other.slug !== post.slug).slice(0, 2);
   const { headings, readingMinutes } = getPostOutline(post.slug);
   const publisher = { '@type': 'Organization', name: 'DoDAO', url: SITE_URL };
   const structuredData = {
@@ -67,6 +69,20 @@ export default function BlogPostPage({ post }: { post: BlogPost }) {
           </div>
         </div>
       </article>
+      {otherPosts.length > 0 && (
+        <section className="dodao-light bg-bg py-16 sm:py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <h2 className="font-display text-3xl font-semibold text-heading">More from the blog</h2>
+            <ul className="mt-8 space-y-6">
+              {otherPosts.map((other) => (
+                <li key={other.slug}>
+                  <BlogCard post={other} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
       <StartProject />
       <Footer showSiteLinks />
     </div>

@@ -1,3 +1,5 @@
+import LoopingVideo from '@/components/home/DoDAOHome/components/LoopingVideo';
+import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { MDXComponents } from 'mdx/types';
 import { ReactNode } from 'react';
 import { headingId } from './postOutline';
@@ -32,6 +34,68 @@ function WhoDoesWhat({ ai, people, tools, start }: { ai: string; people: string;
   );
 }
 
+/** Boxes joined by arrows, for how something works from start to end. `highlight` is the step the post is about. */
+function StepFlow({ steps, highlight, caption }: { steps: { title: string; text: string }[]; highlight?: string; caption?: string }) {
+  return (
+    <figure className="my-10">
+      <ol className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+        {steps.map((step, index) => {
+          const active = step.title === highlight;
+          return (
+            <li key={step.title} className="flex flex-1 flex-col items-center gap-3 sm:flex-row">
+              <div className={`h-full w-full p-4 ${active ? 'bg-primary text-primary-text' : 'bg-bg'}`}>
+                <p className={`text-base font-semibold leading-snug ${active ? '' : 'text-heading'}`}>{step.title}</p>
+                <p className={`mt-1.5 text-sm leading-5 ${active ? 'text-primary-text/90' : 'text-body'}`}>{step.text}</p>
+              </div>
+              {index < steps.length - 1 && <ArrowRightIcon className="h-4 w-4 flex-none rotate-90 text-muted sm:rotate-0" aria-hidden="true" />}
+            </li>
+          );
+        })}
+      </ol>
+      {caption && <figcaption className="mt-3 text-sm leading-6 text-muted">{caption}</figcaption>}
+    </figure>
+  );
+}
+
+function DataTable({ columns, rows }: { columns: string[]; rows: string[][] }) {
+  return (
+    <div className="my-8 overflow-x-auto">
+      <table className="w-full text-left text-base leading-7">
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column} scope="col" className="border-b-2 border-heading py-3 pr-4 align-bottom font-semibold sm:pr-6 text-heading">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row[0]}>
+              {row.map((cell, index) => (
+                <td key={index} className={`border-b border-border py-3 pr-4 align-top sm:pr-6 ${index === 0 ? 'font-medium text-heading' : 'text-body'}`}>
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** A looping clip of our own work, with what it shows underneath. */
+function Clip({ src, poster, label, children }: { src: string; poster: string; label: string; children: ReactNode }) {
+  return (
+    <figure className="my-10">
+      <LoopingVideo src={src} poster={poster} label={label} controls className="block aspect-video w-full bg-viewport object-contain" />
+      <figcaption className="mt-3 text-sm leading-6 text-muted [&>p]:my-0 [&>p]:text-sm [&>p]:leading-6 [&>p]:text-muted">{children}</figcaption>
+    </figure>
+  );
+}
+
 /** How MDX is drawn inside a blog post, plus the extra blocks a post can use without importing them. */
 export const blogMdxComponents: MDXComponents = {
   h2: ({ children }) => (
@@ -57,6 +121,15 @@ export const blogMdxComponents: MDXComponents = {
       {children}
     </a>
   ),
+  code: ({ children }) => <code className="rounded bg-bg px-1.5 py-0.5 font-mono text-[0.85em] text-heading">{children}</code>,
+  pre: ({ children }) => (
+    <pre className="my-8 overflow-x-auto bg-viewport p-5 text-sm leading-6 text-on-viewport sm:p-6 [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-[0.85rem] [&>code]:text-on-viewport">
+      {children}
+    </pre>
+  ),
   KeyPoints,
   WhoDoesWhat,
+  StepFlow,
+  DataTable,
+  Clip,
 };

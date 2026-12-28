@@ -20,6 +20,24 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
+    slug: 'replay-robot-failures',
+    title: 'How to replay a robot failure from its logs',
+    summary:
+      'When a robot fails far away, its log is often all you have. We tried to repeat 200 simulated crashes from their logs, to show what to record, how to find the cause, and why a quick fix can hide the real problem.',
+    topic: 'Fleet operations',
+    date: '2026-12-28',
+    keyFigure: { value: '177 of 200', label: 'crashes repeated from their logs in our simulation, up from 4 with the recorded commands alone' },
+  },
+  {
+    slug: 'robot-safety-guard',
+    title: 'How to build a safety guard around an AI robot model',
+    summary:
+      'A guard is the code that checks every movement an AI model asks for before the motors get it. Here is how it works, what happened when we built a small one, where guards fail, and a four-week plan to build your own.',
+    topic: 'Robot safety',
+    date: '2026-12-28',
+    keyFigure: { value: '91%', label: 'of attempts without a collision once a guard was added, up from 23%, in a 2026 simulated test' },
+  },
+  {
     slug: 'robotics-software-focus-2027',
     title: 'What to focus on in robotics software in 2027',
     summary:
