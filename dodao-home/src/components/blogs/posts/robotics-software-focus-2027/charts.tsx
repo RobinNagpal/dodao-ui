@@ -44,30 +44,28 @@ export function RobotInstallationsChart() {
   );
 }
 
-export function DeveloperJobsChart() {
+export function RobotCodeChart() {
   return (
     <ColumnChart
       title={
         <>
-          Jobs for the <Finding>youngest developers</Finding> shrank. Every group over 30 grew.
+          AI mostly failed at robot code on the first try. After three rounds of fixes, <Finding>about half worked</Finding>.
         </>
       }
       legend={[
-        { tone: 'highlight', label: 'Ages 22 to 25', description: 'US software developer jobs, change from November 2022 to September 2026' },
-        { tone: 'neutral', label: 'Older groups', description: 'Same measure' },
+        { tone: 'highlight', label: 'After three rounds', description: 'Share of 108 robot coding tasks that passed every test' },
+        { tone: 'neutral', label: 'Earlier tries', description: 'Same measure' },
       ]}
       columns={[
-        { label: '22–25', value: -18.6, tone: 'highlight' },
-        { label: '26–30', value: -4.2, tone: 'neutral' },
-        { label: '31–34', value: 6.7, tone: 'neutral' },
-        { label: '35–40', value: 12.8, tone: 'neutral' },
-        { label: '41–49', value: 20.2, tone: 'neutral' },
-        { label: '50+', value: 7.7, tone: 'neutral' },
+        { label: 'First try', value: 11, tone: 'neutral' },
+        { label: '1 round', value: 30, tone: 'neutral' },
+        { label: '2 rounds', value: 41, tone: 'neutral' },
+        { label: '3 rounds', value: 49, tone: 'highlight' },
       ]}
-      ticks={[-30, -20, -10, 0, 10, 20, 30]}
-      format={(value) => `${value > 0 ? '+' : ''}${value}%`}
-      measures={['Age', 'Change in jobs']}
-      source="Source: Stanford Digital Economy Lab index of ADP payroll data, October 2026 release, as reported by DataHub. Covers a fixed sample of firms, not the whole country."
+      ticks={[0, 20, 40, 60]}
+      format={(value) => `${value}%`}
+      measures={['Rounds of fixes', 'Tasks passed']}
+      source="Source: ROSTrans, arXiv 2610.41168, October 2026. Moving code from ROS 1 to ROS 2. Best of the models tested (Claude Opus 4.6)."
     />
   );
 }

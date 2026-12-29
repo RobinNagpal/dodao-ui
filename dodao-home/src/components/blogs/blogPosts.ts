@@ -80,7 +80,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robotics-software-focus-2027',
     title: 'What to focus on in robotics software in 2027',
     summary:
-      'We compared ten areas of robotics software for a new startup or a new engineer, and picked five. Here is how we scored them, what you could sell in each one, and ten projects to build in a free simulator and then on a low-cost robot arm.',
+      "We compared ten areas of robotics software for a new startup or a new engineer, and picked five. Here is how we scored them, what you could sell in each one, why AI won't take it over soon, and real robot projects that need it.",
     topic: 'Robotics careers',
     date: '2026-12-28',
     keyFigure: {
