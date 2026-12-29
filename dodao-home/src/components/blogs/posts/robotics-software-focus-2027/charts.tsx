@@ -136,10 +136,10 @@ export function AreaScoresChart() {
         {
           name: 'The five we picked',
           rows: [
-            { label: '1. Testing robot AI', scores: [3, 2, 2, 3] },
+            { label: '1. Testing and failures', scores: [3, 3, 1, 3] },
             { label: '2. Safety guards', scores: [3, 1, 2, 3] },
-            { label: '3. Failure replay', scores: [2, 3, 1, 3] },
-            { label: '4. Training data', scores: [2, 3, 1, 3] },
+            { label: '3. Training data', scores: [2, 3, 1, 3] },
+            { label: '4. One real job', scores: [2, 3, 2, 2] },
             { label: '5. Force control', scores: [2, 1, 2, 2] },
           ],
         },
@@ -154,7 +154,7 @@ export function AreaScoresChart() {
           ],
         },
       ]}
-      source="Scores are DoDAO's judgement, based on the evidence linked in this post, December 2026. Ties are ordered by the first question, then the last."
+      source="Scores are DoDAO's judgement, based on the evidence linked in this post, December 2026. Areas with the same total are ordered by the first question, then the last."
     />
   );
 }

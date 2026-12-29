@@ -36,48 +36,57 @@ function WhoDoesWhat({ ai, people, tools, start }: { ai: string; people: string;
 
 type Project = {
   title: string;
-  /** What to build, step by step. */
-  build: string;
-  /** The result that proves it works. */
-  result: string;
+  /** What it is and why anyone needs it, in plain words. */
+  idea: string;
+  /** Steps with only a simulator. */
+  simulation: string[];
+  /** The same project, repeated on a real low-cost arm. */
+  arm: string[];
+  /** Finishes the sentence "You are done when". */
+  done: string;
   /** Published work the project builds on. */
   source?: { text: string; href: string };
 };
 
-/** Practice projects for one area: some need only a simulator, some a real low-cost arm. */
-function Projects({ simulation, arm }: { simulation: Project[]; arm: Project[] }) {
-  const groups = [
-    { name: 'In simulation only', projects: simulation },
-    { name: 'With an SO-101 arm', projects: arm },
-  ];
+/** Practice projects for one area. Each is one idea, built in simulation first and then on a real arm. */
+function Projects({ projects }: { projects: Project[] }) {
   return (
-    <div className="my-8 space-y-8">
-      {groups.map((group) => (
-        <div key={group.name}>
-          <p className="text-base font-semibold text-primary">{group.name}</p>
-          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
-            {group.projects.map((project) => (
-              <li key={project.title} className="flex flex-col bg-bg p-5">
-                <p className="text-lg font-semibold leading-snug text-heading">{project.title}</p>
-                <p className="mt-2.5 flex-1 text-base leading-7 text-body">{project.build}</p>
-                <p className="mt-4 border-t border-border pt-3 text-base leading-7 text-body">
-                  <span className="font-semibold text-heading">What to show: </span>
-                  {project.result}
-                </p>
-                {project.source && (
-                  <a
-                    href={project.source.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 text-sm leading-6 text-link underline decoration-link/40 underline-offset-4 hover:decoration-link"
-                  >
-                    {project.source.text}
-                  </a>
-                )}
-              </li>
+    <div className="my-8 space-y-6">
+      {projects.map((project, index) => (
+        <section key={project.title} className="bg-bg p-5 sm:p-7">
+          <p className="text-sm font-medium text-primary">Project {index + 1}</p>
+          <p className="mt-1 text-xl font-semibold leading-snug text-heading">{project.title}</p>
+          <p className="mt-2.5 text-base leading-7 text-body">{project.idea}</p>
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 sm:gap-8">
+            {[
+              { name: 'First, in simulation', steps: project.simulation },
+              { name: 'Then, on the SO-101 arm', steps: project.arm },
+            ].map((stage) => (
+              <div key={stage.name} className="border-t-2 border-primary pt-3">
+                <p className="text-base font-semibold text-heading">{stage.name}</p>
+                <ol className="mt-2 list-decimal space-y-2 pl-5 text-base leading-7 text-body marker:text-muted">
+                  {stage.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
             ))}
-          </ul>
-        </div>
+          </div>
+          <p className="mt-6 border-t border-border pt-4 text-base leading-7 text-body">
+            <span className="font-semibold text-heading">You are done when </span>
+            {project.done}
+          </p>
+          {project.source && (
+            <a
+              href={project.source.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-block text-sm leading-6 text-link underline decoration-link/40 underline-offset-4 hover:decoration-link"
+            >
+              {project.source.text}
+            </a>
+          )}
+        </section>
       ))}
     </div>
   );
