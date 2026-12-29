@@ -1,0 +1,191 @@
+import { HandVideoChart } from './charts';
+
+<KeyPoints>
+
+- Robots learn by copying recorded examples. This work is deciding which examples are worth copying, and turning them into a form the robot can use.
+- Less data can be better. In one study, robots trained on the best 60% of the examples did better than robots trained on all of them.
+- Clean data is hard to sell without proof. Train on the old data and on the clean data, and show both results.
+
+</KeyPoints>
+
+This is the guide to area 3 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027). It explains what the work is, what you could sell, which tools to learn, and how to build the two projects.
+
+## What training data is
+
+Think of a robot arm that has to put a cup on a shelf. Nobody writes the exact movements. A person guides the arm through the job, maybe 100 times, and each time is recorded. The AI model learns to copy those recordings.
+
+One recording is called an example. It holds the camera pictures, the position of every joint, and the time of each measurement.
+
+The model copies everything it sees. If the person often stopped to think, the robot learns to stop. So the examples decide a large part of how good the robot can become.
+
+<StepFlow
+  steps={[
+    { title: 'Collect', text: 'Record people or robots doing the job' },
+    { title: 'Clean', text: 'Find the examples that teach the wrong thing' },
+    { title: 'Convert', text: 'Turn them into movements this robot can make' },
+    { title: 'Prove', text: 'Show that the robot learned more' },
+  ]}
+/>
+
+Large companies already do the first step. This guide is about the other three.
+
+## Where the examples come from
+
+<DataTable
+  columns={['Source', 'Good', 'Weak']}
+  rows={[
+    ['A person guides the robot', 'The movements fit the robot exactly', 'Slow and expensive'],
+    ['A person uses a gripper held in the hand', 'Faster, and no robot is needed', 'The robot can\'t always reach the same places'],
+    ['Video of people working', 'Cheap, and there is a lot of it', 'A hand is not a gripper, so it must be converted'],
+    ['A simulator', 'Almost free once the scene is built', 'Pictures and contact differ from the real world'],
+  ]}
+/>
+
+Real robot recordings cost real money. [One price guide](https://robot-wiki.com/data-hardware/data-market/) lists an hour at $75 to $150 from Chinese suppliers, and at $450 to $1,200 on one online marketplace. A customer who pays that much will care how much of it is useful.
+
+## Which examples are bad?
+
+Some are easy to find, because the job failed. DROID is a large public collection of robot recordings, made by 18 research labs. They recorded [76,000 successful examples and about 16,000 that failed](https://arxiv.org/abs/2403.12945). That is about one in six.
+
+The harder ones are the examples where the job worked, but the recording still teaches something wrong:
+
+<DataTable
+  columns={['Problem', 'What the robot learns', 'How to find it']}
+  rows={[
+    ['The person hesitated', 'To stop in the middle of the job', 'Long pauses, or a recording much longer than the others'],
+    ['The camera couldn\'t see', 'To move left or right for no visible reason', 'The gripper covers the object at the important moment'],
+    ['The times don\'t match', 'To react too early or too late', 'The arm moves before or after the picture does'],
+    ['The movement doesn\'t fit', 'To reach for places it can\'t reach', 'A joint is at its limit, or moves too fast'],
+  ]}
+/>
+
+A simple rule can already help. At a robot competition in 2026, one team had only about 100 examples. It [removed the shortest 5% and the longest 5%](https://arxiv.org/abs/2609.13679). The long ones often had hesitation in them, and the short ones were often not finished.
+
+## Can less data really be better?
+
+Yes, if you remove the right part. Researchers [looked for examples where the camera couldn't see](https://arxiv.org/abs/2612.29411) what the person was reacting to. Imagine plugging in a cable while the gripper hides the socket. One person moves left and another moves right, but both pictures look the same. The robot can't learn anything useful from that.
+
+They kept the best 60% and trained again. Averaged over six tasks, success went up by 20.5 points.
+
+They also removed the same number of examples at random, and that made the robot worse. So "use less data" is the wrong lesson. The gain comes from knowing **which** examples to remove.
+
+## Be careful with corrections
+
+It is easy to clean too much. The builder of [a test-tube project on an SO-101](https://github.com/FaithQin/so101-tube-insertion/blob/main/STUDY.md) wanted to teach the arm to recover from mistakes. But they also had a rule: if a recording looks hesitant, record it again.
+
+A recovery always looks hesitant. First something goes wrong, then the arm stops, and then it corrects itself. So the rule removed exactly what the builder wanted to teach.
+
+Their advice afterwards was simple: let the robot make its own mistake, take over, and record only your correction. For you, it means that a long recording should be looked at before it is deleted. Is the person unsure, or are they fixing a problem?
+
+## Turning a hand into a gripper
+
+Video of people is cheap, so many teams want to use it. But a person has five fingers and a flexible wrist. An SO-101 has a simple gripper and five joints to move it.
+
+One team filmed a person's hand with a camera that also measures depth, and [turned the video into movements for an SO-101](https://arxiv.org/abs/2603.11383):
+
+<HandVideoChart />
+
+In shops, other objects hid the hand, and the program lost it. The gripper also ended up 3.6 cm away from its target on average, because this arm can't reach every position that a hand can. That may be fine for a box, but not for a cable.
+
+This is why the conversion is real work. For each kind of gripper, somebody has to decide which fingers matter, which movements are impossible, and when a recording can't be saved.
+
+## How to prove that your data is better
+
+Train the same model three times, for the same length of time:
+
+1. On all the examples.
+2. On your cleaned examples.
+3. On the same number of examples, chosen at random.
+
+Then give all three the same test. The third one matters. If random examples do as well as yours, your cleaning didn't help. Our guide to [testing robot AI](/blogs/test-robot-ai) shows how many tries you need.
+
+## What you could sell
+
+These are our suggestions for a small team. You don't need all five.
+
+<DataTable
+  columns={['Service', 'Who would pay', 'Why they need it']}
+  rows={[
+    ['A data check: which examples are bad, and why', 'Teams that recorded their own examples', 'Their robot is bad, and they don\'t know if the data is the reason'],
+    ['A recording plan before the work starts', 'Companies about to record hundreds of examples', 'A badly placed camera spoils every recording'],
+    ['Converting video of people for one type of gripper', 'Companies that have video but few robot recordings', 'The video is useless to their robot today'],
+    ['A list of missing examples', 'Teams whose robot fails in some situations', 'They record more of the same, and it doesn\'t help'],
+    ['A quality test before buying data', 'Companies that buy recordings', 'They can\'t see the quality from the outside'],
+  ]}
+/>
+
+We would start with the data check. The customer already has the data, so you can begin without a robot. Train the model before and after, and the customer can see the difference.
+
+Don't try to collect data on a large scale. Mecka, which sells recordings of people at work, says it sells [more than $100 million a year](https://techcrunch.com/2026/12/08/robotics-startup-mecka-raises-126m-at-1-4b-valuation-just-2-months-after-last-round/). You can't win against that with a small team, but companies like it create the data that others need to clean.
+
+## Tools to learn
+
+- **Python**, with NumPy for the numbers in each recording.
+- [LeRobot](https://huggingface.co/docs/lerobot/index): records examples, stores them in a common format, and trains models. Its tool [lerobot-edit-dataset](https://huggingface.co/docs/lerobot/using_dataset_tools) deletes, splits and joins recordings.
+- [LeRobot's dataset viewer](https://huggingface.co/spaces/lerobot/visualize_dataset): shows a recording with its pictures and numbers in your browser.
+- [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker): finds 21 points on a hand in a picture.
+- [MuJoCo](https://mujoco.org/) with [mink](https://github.com/kevinzakka/mink): works out which joint angles put the gripper in a certain place.
+
+Three ideas are also worth looking up. **Imitation learning** is learning by copying examples. **Retargeting** means turning a human movement into a robot movement. **Inverse kinematics** is the maths that finds the joint angles for a hand position.
+
+If you only have time for three things, learn Python, LeRobot and MediaPipe.
+
+## Project 1: Throw away the bad examples
+
+You build a program that finds bad examples, and show that the robot learns more without them.
+
+A first version can be very simple. It compares each recording with the usual one:
+
+```python
+from statistics import median
+
+def looks_bad(seconds, paused_seconds, all_lengths):
+    usual = median(all_lengths)
+    if seconds > 1.5 * usual or seconds < 0.5 * usual:
+        return True              # much longer or shorter than usual
+    return paused_seconds > 2    # the arm stood still for too long
+```
+
+**In simulation**
+
+1. Write a script that makes the simulated arm stack one block on another. Record 200 examples.
+2. Spoil 60 of them on purpose, with long pauses, detours and missed grabs. Keep a secret list of which ones.
+3. Run your program on all 200. Compare its answers with the secret list.
+4. Train three models: on all 200, on the ones your program kept, and on the same number chosen at random. Test each one 200 times.
+
+**On the SO-101 arm**
+
+1. Record 60 examples by guiding the real arm. Do 20 of them carelessly, and write down which ones.
+2. Run the same program. How many of the 20 does it find, and how many good ones does it remove by mistake?
+3. Train again and compare.
+
+**A mistake to avoid.** Don't choose the limits, such as 1.5 and 2 seconds, by looking at the secret list. Choose them on some of the examples, and check them on the others.
+
+**You are done when** the robot trained on fewer but cleaner examples does better than both of the other two.
+
+## Project 2: Teach the arm with a video of your hand
+
+You film your hand moving a cup, and the arm repeats the movement. Nobody guides the robot.
+
+**In simulation**
+
+1. Put a printed marker of known size on the table, so that your program can work out real distances. Film yourself moving a cup 50 times.
+2. Use MediaPipe to find your thumb and first finger in each picture. The point between them is where the gripper should be. The distance between them tells you how far to open it.
+3. Smooth the path, because the points shake a little from picture to picture.
+4. Play each path on the simulated arm. Sort the failures into groups: too far, too fast, bad angle, or hand not found.
+
+**On the SO-101 arm**
+
+1. Play the paths that worked, slowly and without a cup.
+2. Add the cup. Count how often it ends up in the right place.
+3. Film again, with other objects partly hiding your hand. See how much worse it gets.
+
+**A mistake to avoid.** Don't trust the depth from a normal camera. It can see where your hand is in the picture, but it can only guess how far away it is. Film from above, and keep the movement close to the table.
+
+**You are done when** the arm moves the cup correctly in at least half of the tries, and you can explain the others. That is a target we suggest. The team above had a camera that measures depth, so expect a normal camera to do worse.
+
+## What to read next
+
+[How to make a robot do one real job](/blogs/one-robot-job) is the guide to area 4. It shows how much data one factory job needed.
+
+Do you have robot recordings that don't work as well as you hoped? [Tell us about it](mailto:info@dodao.com).

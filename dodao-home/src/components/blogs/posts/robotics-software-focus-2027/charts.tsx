@@ -44,30 +44,28 @@ export function RobotInstallationsChart() {
   );
 }
 
-export function DeveloperJobsChart() {
+export function RobotCodeChart() {
   return (
     <ColumnChart
       title={
         <>
-          Jobs for the <Finding>youngest developers</Finding> shrank. Every group over 30 grew.
+          AI mostly failed at robot code on the first try. After three rounds of fixes, <Finding>about half worked</Finding>.
         </>
       }
       legend={[
-        { tone: 'highlight', label: 'Ages 22 to 25', description: 'US software developer jobs, change from November 2022 to September 2026' },
-        { tone: 'neutral', label: 'Older groups', description: 'Same measure' },
+        { tone: 'highlight', label: 'After three rounds', description: 'Share of 108 robot coding tasks that passed every test' },
+        { tone: 'neutral', label: 'Earlier tries', description: 'Same measure' },
       ]}
       columns={[
-        { label: '22–25', value: -18.6, tone: 'highlight' },
-        { label: '26–30', value: -4.2, tone: 'neutral' },
-        { label: '31–34', value: 6.7, tone: 'neutral' },
-        { label: '35–40', value: 12.8, tone: 'neutral' },
-        { label: '41–49', value: 20.2, tone: 'neutral' },
-        { label: '50+', value: 7.7, tone: 'neutral' },
+        { label: 'First try', value: 11, tone: 'neutral' },
+        { label: '1 round', value: 30, tone: 'neutral' },
+        { label: '2 rounds', value: 41, tone: 'neutral' },
+        { label: '3 rounds', value: 49, tone: 'highlight' },
       ]}
-      ticks={[-30, -20, -10, 0, 10, 20, 30]}
-      format={(value) => `${value > 0 ? '+' : ''}${value}%`}
-      measures={['Age', 'Change in jobs']}
-      source="Source: Stanford Digital Economy Lab index of ADP payroll data, October 2026 release, as reported by DataHub. Covers a fixed sample of firms, not the whole country."
+      ticks={[0, 20, 40, 60]}
+      format={(value) => `${value}%`}
+      measures={['Rounds of fixes', 'Tasks passed']}
+      source="Source: ROSTrans, arXiv 2610.41168, October 2026. Moving code from ROS 1 to ROS 2. Best of the models tested (Claude Opus 4.6)."
     />
   );
 }
@@ -95,29 +93,6 @@ export function RobotStepsChart() {
       ]}
       max={100}
       source="Source: PhAIL, Table 3 (arXiv 2612.16633, December 2026), by Positronic Robotics, which sells robot testing. The best general AI and the best robot model of the 12 tested. Only 22 tasks had two or three steps, so those figures are rough."
-    />
-  );
-}
-
-export function RobotRepairChart() {
-  return (
-    <RowChart
-      title={
-        <>
-          AI got 49 of 50 faulty robot programs to pass. It <Finding>fully fixed 17</Finding>.
-        </>
-      }
-      legend={[
-        { tone: 'highlight', label: 'Fully fixed', description: 'Both planted faults were removed' },
-        { tone: 'neutral', label: 'Other results', description: 'On the same 50 programs, each with two faults' },
-      ]}
-      rows={[
-        { label: 'Passed the checks', value: 49, tone: 'neutral', display: '49 of 50' },
-        { label: 'Both faults removed', value: 17, tone: 'highlight', display: '17 of 50' },
-        { label: 'Both causes named without seeing the code', value: 10, tone: 'neutral', display: '10 of 50' },
-      ]}
-      max={50}
-      source="Source: RoboDx, results for Claude Opus 5.5 (arXiv 2611.23816, November 2026). Navigation software running in a robot simulator."
     />
   );
 }
@@ -155,41 +130,6 @@ export function AreaScoresChart() {
         },
       ]}
       source="Scores are DoDAO's judgement, based on the evidence linked in this post, December 2026. Areas with the same total are ordered by the first question, then the last."
-    />
-  );
-}
-
-const skills: [string, number][] = [
-  ['Python', 49],
-  ['C++', 36],
-  ['Linux', 19],
-  ['ROS or ROS 2', 9],
-  ['Mapping and localization', 9],
-  ['PyTorch, deep learning', 9],
-  ['MATLAB or Simulink', 7],
-  ['Robot learning', 7],
-  ['Motion planning', 7],
-  ['PLCs, industrial networks', 5],
-  ['Embedded C, real-time', 5],
-  ['GPU programming', 4],
-  ['Named simulators', 3],
-];
-
-export function EmployerSkillsChart() {
-  return (
-    <RowChart
-      title={
-        <>
-          Robot employers ask for <Finding>Python, C++ and Linux</Finding> first.
-        </>
-      }
-      legend={[
-        { tone: 'highlight', label: 'Top three', description: 'Share of 2,810 US robotics engineering job ads that name the skill' },
-        { tone: 'neutral', label: 'Other software skills', description: 'Same measure' },
-      ]}
-      rows={skills.map(([label, value], index) => ({ label, value, tone: index < 3 ? 'highlight' : 'neutral', display: `${value}%` }))}
-      max={50}
-      source="Source: Apollo Technical, Robotics Engineering Report 2026, December 2026 count. Found by keyword; two hardware design skills left out."
     />
   );
 }

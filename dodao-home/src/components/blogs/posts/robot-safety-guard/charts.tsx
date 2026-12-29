@@ -1,11 +1,7 @@
 import { Finding } from '@/components/blogs/charts/ChartCard';
-import ColumnChart from '@/components/blogs/charts/ColumnChart';
 import RowChart from '@/components/blogs/charts/RowChart';
 
-/**
- * Charts for "How to build a safety guard around an AI robot model". The simulation numbers are
- * the output of public/blogs/code/safety_guard.py; run it again if you change that file.
- */
+/** Charts for "How to build a safety guard around an AI robot model". Values are as published by each source, read December 2026. */
 
 const without = { label: 'Without a guard', tone: 'neutral' as const };
 const withGuard = { label: 'With a guard', tone: 'highlight' as const };
@@ -36,58 +32,49 @@ export function GuardStudyChart() {
   );
 }
 
-export function StopOrSteerChart() {
-  const safe = { label: 'No collision', tone: 'neutral' as const };
-  const done = { label: 'Reached the goal', tone: 'highlight' as const };
+export function UnfinishedJobsChart() {
   return (
     <RowChart
       title={
         <>
-          A guard that can only stop was safe, but <Finding>finished 17%</Finding> of its jobs.
+          With a guard, more tries ended <Finding>safe but unfinished</Finding>.
         </>
       }
       legend={[
-        { tone: 'highlight', label: 'Reached the goal', description: 'Share of 2,000 simulated attempts, within 10 seconds' },
-        { tone: 'neutral', label: 'No collision', description: 'Same attempts' },
+        { tone: 'highlight', label: 'Safe failures', description: 'Share of simulated tries where the arm touched nothing but did not finish its task' },
       ]}
       rows={[
-        { ...safe, group: 'No guard', value: 19.1, display: '19.1%' },
-        { ...done, value: 100, display: '100%' },
-        { ...safe, group: 'Stopping guard', value: 100, display: '100%' },
-        { ...done, value: 16.9, display: '16.9%' },
-        { ...safe, group: 'Steering guard', value: 100, display: '100%' },
-        { ...done, value: 100, display: '100%' },
+        { ...without, value: 1.5, display: '1.5%', tone: 'highlight' },
+        { ...withGuard, value: 21.94, display: '21.9%' },
       ]}
-      max={100}
-      source="Source: DoDAO, our own 2D simulation. The guard knows exactly where the obstacle is, which a real one never does."
+      max={25}
+      source="Source: Agarwal and Raghunathan (arXiv 2609.40007, September 2026), with obstacles that stand still. The same guard also cut collisions."
     />
   );
 }
 
-export function GuardDelayChart() {
+export function OldPictureChart() {
   return (
-    <ColumnChart
+    <RowChart
       title={
         <>
-          When the guard saw 300 ms late, the robot <Finding>finished only 68%</Finding> of its jobs.
+          After the object moved 5 cm, a guard with an old picture <Finding>lost most of its benefit</Finding>.
         </>
       }
       legend={[
-        { tone: 'highlight', label: '300 ms late', description: 'Share of attempts that reached the goal, with collisions kept under 1%' },
-        { tone: 'neutral', label: 'Other delays', description: 'Same measure' },
+        {
+          tone: 'highlight',
+          label: 'Guard with an old picture',
+          description: 'How much of its collision prevention is left, compared with an object that has not moved',
+        },
       ]}
-      columns={[
-        { label: '0 ms', value: 100, tone: 'neutral' },
-        { label: '100 ms', value: 99.2, tone: 'neutral' },
-        { label: '200 ms', value: 95.4, tone: 'neutral' },
-        { label: '300 ms', value: 67.7, tone: 'highlight' },
-        { label: '400 ms', value: 41.9, tone: 'neutral' },
-        { label: '500 ms', value: 15.7, tone: 'neutral' },
+      rows={[
+        { label: 'Object has not moved', value: 100, tone: 'highlight', display: '100%' },
+        { label: 'Moved 2.5 cm', value: 82.1, tone: 'highlight', display: '82%' },
+        { label: 'Moved 5 cm', value: 27.6, tone: 'highlight', display: '28%' },
       ]}
-      ticks={[0, 25, 50, 75, 100]}
-      format={(value) => `${value}%`}
-      measures={['Delay', 'Reached the goal']}
-      source="Source: DoDAO, our own 2D simulation, 2,000 attempts for each delay, with an obstacle sliding into the path at half a metre per second."
+      max={100}
+      source="Source: Agarwal and Raghunathan (arXiv 2609.40007, September 2026), simulated tries."
     />
   );
 }
