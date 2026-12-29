@@ -48,7 +48,7 @@ public/                             Files served as-is at their path (e.g. /bran
 ## Adding a blog post
 
 1. Write `src/components/blogs/posts/<slug>/content.mdx`. Use `##` for sections (they fill the "In this post" menu) and `###` below them. `<KeyPoints>`, `<WhoDoesWhat>`, `<Projects>`, `<StepFlow>`, `<DataTable>` and `<Clip>` work without an import.
-2. Put its charts in `charts.tsx` next to it, built from `src/components/blogs/charts/` (`ColumnChart`, `RowChart`, `ScoreMatrix`). Every chart names its source. Scripts that readers can download go in `public/blogs/code/`. A post about one area names the libraries, frameworks and ideas that matter most in it, with a link and a line on what each is for.
+2. Put its charts in `charts.tsx` next to it, built from `src/components/blogs/charts/` (`ColumnChart`, `RowChart`, `ScoreMatrix`). Every chart names its source. Posts are general: use published research with a link, not results from our own simulations or projects. A post about one area names the libraries, frameworks and ideas that matter most in it, with a link and a line on what each is for.
 3. Add its details to `blogPosts.ts` and its content to `postContent.ts`. The index, the homepage section and the sitemap pick it up.
 
 ## Adding assets

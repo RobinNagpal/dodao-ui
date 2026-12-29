@@ -20,22 +20,25 @@ export type BlogPost = {
 
 export const blogPosts: BlogPost[] = [
   {
-    slug: 'replay-robot-failures',
-    title: 'How to replay a robot failure from its logs',
+    slug: 'test-robot-ai',
+    title: 'How to test robot AI and find out why it failed',
     summary:
-      'When a robot fails far away, its log is often all you have. We tried to repeat 200 simulated crashes from their logs, to show what to record, how to find the cause, and why a quick fix can hide the real problem.',
-    topic: 'Fleet operations',
-    date: '2026-12-28',
-    keyFigure: { value: '177 of 200', label: 'crashes repeated from their logs in our simulation, up from 4 with the recorded commands alone' },
+      "A new version of a robot's AI scores higher than the old one. Is it really better, or was it lucky? A short guide in simple English: what this work is, what you could sell, the tools to learn, and two projects to build.",
+    topic: 'Testing robot AI',
+    date: '2026-12-29',
+    keyFigure: {
+      value: '6 vs 5',
+      label: 'successes in 20 tries each, when a builder tested two versions of an AI on a real arm. It was too close to say which one is better.',
+    },
   },
   {
     slug: 'robot-safety-guard',
     title: 'How to build a safety guard around an AI robot model',
     summary:
-      'A guard is the code that checks every movement an AI model asks for before the motors get it. Here is how it works, what happened when we built a small one, where guards fail, and a four-week plan to build your own.',
+      "A guard is the code that checks every movement a robot's AI asks for before the motors get it. A short guide in simple English: how it works, how it fails, what you could sell, and two projects to build.",
     topic: 'Robot safety',
     date: '2026-12-28',
-    keyFigure: { value: '91%', label: 'of attempts without a collision once a guard was added, up from 23%, in a 2026 simulated test' },
+    keyFigure: { value: '91%', label: 'of attempts without a collision once a guard was added, up from 23%, in a study published in 2026' },
   },
   {
     slug: 'robotics-software-focus-2027',

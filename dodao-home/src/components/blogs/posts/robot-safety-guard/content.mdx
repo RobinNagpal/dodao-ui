@@ -1,218 +1,175 @@
-import { GuardDelayChart, GuardStudyChart, StopOrSteerChart } from './charts';
+import { GuardStudyChart, OldPictureChart, UnfinishedJobsChart } from './charts';
 
 <KeyPoints>
 
-- A safety guard is ordinary code that checks every movement an AI model asks for, before the motors get it.
-- Stopping is the easy part. The hard part is keeping people safe while the robot still finishes its work.
-- Most of a guard's quality comes from what it can see and how quickly. In our simulation, a delay of 300 milliseconds cost a third of the finished jobs.
+- A safety guard is ordinary code that checks every movement the AI asks for, before the motors get it.
+- Stopping is easy. The hard part is keeping things safe while the robot still finishes its work.
+- A guard is only as good as what it can see. In one study, a guard that used an old picture lost most of its benefit when the object had moved just 5 cm.
 
 </KeyPoints>
 
-This is the first of our detailed posts on the [five robotics software jobs](/blogs/robotics-software-focus-2027) that we expect to stay with people. It explains how a guard works, shows what happened when we built a small one, and ends with a plan to build your own.
-
-You need to be able to read a little Python. You don't need a robot.
+This is the guide to area 2 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027). It explains what a guard is, what you could sell, which tools to learn, and how to build the two projects.
 
 ## What a guard does
 
-An AI robot model looks at camera images and answers one question, many times a second: where should the arm move next? It was trained to finish tasks. Nothing in it promises to avoid your hand.
+A robot's AI looks at camera pictures and decides where the arm should move next, many times a second. It was trained to finish tasks. Nothing in it promises to avoid your hand.
 
-A guard sits between that model and the motors. It gets the movement the model wants and the latest sensor readings, and it gives back a movement that is allowed.
+A guard is a separate piece of code between the AI and the motors. It looks at each movement and lets it through, changes it or blocks it.
 
 <StepFlow
   highlight="Guard"
   steps={[
-    { title: 'Camera and sensors', text: 'What is around the robot right now' },
-    { title: 'AI model', text: 'Suggests the next movement' },
-    { title: 'Guard', text: 'Allows, changes or refuses it' },
-    { title: 'Motors', text: 'Only ever receive checked movements' },
+    { title: 'Camera', text: 'What is around the robot right now' },
+    { title: 'AI', text: 'Asks for the next movement' },
+    { title: 'Guard', text: 'Allows, changes or blocks it' },
+    { title: 'Motors', text: 'Only get movements that were checked' },
   ]}
-  caption="The guard also reads the sensors itself, so it doesn't depend on the model's view of the world."
 />
 
-A useful guard checks at least four things:
+A useful guard checks four things:
 
-- **Distance:** will this movement bring any part of the robot too close to a person or an object?
-- **Speed:** is the robot moving faster than is allowed here?
-- **Force:** is it pressing harder than the limit?
-- **Health:** are the camera, the model and the network still working and up to date?
+- **Distance:** will the arm come too close to a person or an object?
+- **Speed:** is it moving too fast?
+- **Force:** is it pressing too hard?
+- **Health:** are the camera and the AI still working, and is the picture new?
 
-The last one is easy to forget. A guard that keeps working from a frozen camera picture is worse than none, because people trust it.
+## Why robot AI needs one
 
-## Why AI models need one
-
-SafeLIBERO is a test that puts obstacles in a robot arm's way on purpose. Researchers ran π0.5, one of the strongest open robot models, on it [with and without a guard](https://arxiv.org/abs/2609.22462).
+Researchers tested π0.5, a well-known robot model, in a simulator with obstacles in its way. They ran it [with and without a guard](https://arxiv.org/abs/2609.22462).
 
 <GuardStudyChart />
 
-By itself, the model hit something in more than three out of four attempts. With the guard, it avoided collisions 91.2% of the time, and it also finished slightly more tasks.
+Without a guard, the robot hit something in more than three out of four tries. With the guard, it avoided a collision in 91.2% of them.
 
-There are two cautions. This was a simulation, and the guard was told where the obstacles were. And even with the guard, almost half of the attempts did not end both safe and successful. A guard can prevent harm, but it can't make a weak model good at its task.
+The guard did not make the robot perfect. Almost half of the tries still ended with a collision or an unfinished task. And this was a simulator, where the guard was told where the obstacles were.
 
-Tests on real robots are still small, but they point the same way. In [one with a low-cost arm](https://arxiv.org/abs/2609.40007), the arm touched the hazard in 11 of 16 attempts without a guard and 3 of 16 with one. It also finished slightly fewer placements, 11 instead of 13.
+A small test on a real SO-101 arm points the same way. The arm touched the hazard in 11 of 16 tries without a guard, and [in 3 of 16 with one](https://arxiv.org/abs/2609.40007).
 
-## Stop, or steer around?
+## Stop, or go around?
 
-The simplest guard stops the robot whenever the next movement would end too close to something. We wanted to see what that costs, so we wrote a small simulation. A gripper has to move 80 cm across a table with an obstacle near its path. The "model" steering it doesn't know about obstacles.
+The simplest guard stops the arm when something is too close. That is safe, but the job doesn't get done.
 
-We compared three versions over 2,000 random scenes:
+One research team counted this. They called it a **safe failure**: the robot touches nothing, but it doesn't finish its task either. When they added their guard, [safe failures went up](https://arxiv.org/abs/2609.40007) from 1.5% of the tries to 21.9%.
 
-- **No guard:** the model does what it wants.
-- **Stopping guard:** a movement that ends too close is refused.
-- **Steering guard:** only the part of the movement that points at the obstacle is reduced, so the gripper can slide around it.
+<UnfinishedJobsChart />
 
-<StopOrSteerChart />
+Another team saw a guard [get stuck on a real robot](https://arxiv.org/abs/2612.03665). It avoided the collision, but it never found a safe way around, so the task was not finished. In a real workplace, somebody would soon switch a guard like that off.
 
-The stopping guard never hit anything. It also got stuck in most scenes, because the model kept asking for the same blocked movement. In a real workplace, people would soon be tempted to switch that guard off.
+A better guard steers. It only reduces the part of the movement that points at the obstacle, so the arm can still slide around it. The rule is simple: **the closer the obstacle, the slower you may move towards it.** Engineers call this a control barrier function.
 
-The steering guard is about ten lines of code:
+## An old picture is dangerous
 
-```python
-def steer_guard(velocity, position, obstacle, margin, caution=4.0):
-    # Direction pointing away from the obstacle
-    away_x, away_y = position[0] - obstacle[0], position[1] - obstacle[1]
-    distance = math.hypot(away_x, away_y)
-    away_x, away_y = away_x / distance, away_y / distance
+A camera picture takes time to arrive and to process. Safety standards [count a walking person at 1.6 metres per second](https://arxiv.org/html/2608.02809). If your system needs 0.3 seconds to react, that person has come 48 cm closer in that time.
 
-    # How much room is left, and how fast it is changing
-    gap = distance - CONTACT - margin
-    opening_speed = velocity[0] * away_x + velocity[1] * away_y
+Small movements matter too. The first team above also tested a guard that looked at the object once and never again. Then they moved the object:
 
-    # The smaller the gap, the slower the robot may approach
-    correction = max(0.0, -caution * gap - opening_speed)
-    return velocity[0] + correction * away_x, velocity[1] + correction * away_y
-```
+<OldPictureChart />
 
-The rule is in the last two lines. Far from the obstacle, nothing changes. Close to it, the allowed approach speed drops towards zero. Engineers call this a **control barrier function**, and the research guards above use bigger versions of the same idea, with whole arms instead of one point.
+So a guard has to follow the object, and it has to be fast. A large part of this job is finding where the time goes: the camera, the detector, the network or the motors.
 
-Our steering guard scored 100% on both measures, which should make you suspicious. It knew exactly where the obstacle was, and the obstacle was round and stood still. The next test takes some of those advantages away.
+## How guards fail
 
-You can [download the script](/blogs/code/safety_guard.py) and run it with nothing but Python. It takes about 20 seconds.
+- **It never saw the obstacle.** Glass and hidden objects are common cases.
+- **It protects only the hand.** The elbow can still hit something.
+- **It trusts an old picture.** The camera froze, and nobody noticed.
+- **It has no safe answer.** Sometimes every possible movement breaks a rule. Decide what the robot does then, before it happens.
 
-## Delay decides how useful a guard is
+## A guard is not a certified safety system
 
-A camera picture takes time to arrive and to process. By the time the guard acts, the world has moved on. Safety standards [count a walking person at 1.6 metres per second](https://arxiv.org/html/2608.02809). If your system needs 0.3 seconds to react, that person has come 48 cm closer before anything happens.
+This is important, and you should say it to every customer. Your guard runs on a normal computer, and a normal computer can crash.
 
-The answer is to keep a bigger distance, so we measured how much. We let the obstacle slide into the path, like a hand, and gave the guard an old view of it. For each delay we looked for the smallest extra distance that kept collisions under 1%.
+Real workplaces also need certified safety equipment, such as an emergency stop or a safety scanner. That equipment is simple, and its job is to stop the machine. Your guard is smarter, and its job is to keep the robot working near things without a stop. One does not replace the other.
+
+The law cares about this too. From 20 January 2027, the EU's [Machinery Regulation](https://single-market-economy.ec.europa.eu/sectors/mechanical-engineering/machinery_en) applies. If a part that keeps people safe uses self-learning AI, [an outside body has to assess it](https://digital.nemko.com/regulations/eu-machinery-regulation). A guard made of fixed, simple rules is much easier to explain.
+
+## What you could sell
+
+These are our suggestions for a small team. You don't need all five.
 
 <DataTable
-  columns={['Delay', 'Extra distance needed', 'Jobs finished']}
+  columns={['Service', 'Who would pay', 'Why they need it']}
   rows={[
-    ['0 ms', '5 cm', '100%'],
-    ['100 ms', '10 cm', '99.2%'],
-    ['200 ms', '16 cm', '95.4%'],
-    ['300 ms', '22 cm', '67.7%'],
-    ['400 ms', '27 cm', '41.9%'],
-    ['500 ms', '33 cm', '15.7%'],
+    ['A guard fitted to one robot', 'Small robot companies that use an AI model', 'They know AI, but have nobody for safety'],
+    ['A test report: what does the guard stop, and what does it miss?', 'Companies that already have a guard', 'Customers will ask for proof'],
+    ['A delay check: where does the time go?', 'Teams whose robot is safe but too slow', 'Less delay means less distance and more work done'],
+    ['A fault test: camera, network and AI failures', 'Companies about to put a robot at a customer', 'These failures will happen there sooner or later'],
+    ['Test results prepared for a safety assessor', 'Companies that sell robots in the EU', 'Assessors need clear records, not a demo'],
   ]}
 />
 
-<GuardDelayChart />
+We would start with the test report. You can do it without changing the customer's robot, and it often shows that they need one of the other services.
 
-Every 100 ms of delay cost 5 to 6 cm of space. For a while the robot can afford it. Then the forbidden area grows until it covers the goal, and the robot can't do its job at all.
+Be careful with this market, because buyers are still at an early stage. SafeWorld, a startup that raised $12.2 million for robot safety testing, still describes [early pilots](https://roboticsandautomationnews.com/2026/10/05/safeworld-emerges-from-stealth-with-12-2-million-to-develop-robot-safety-simulation-technology/105530/). Work with a qualified safety assessor from the start.
 
-The exact numbers belong to our simulation. The pattern doesn't: making a guard faster also makes the robot more useful. So a large part of this job is finding where the milliseconds go, in the camera, the detector, the network and the control loop.
+## Tools to learn
 
-## Five ways a guard fails
+- **Python** for learning, and **C++** later, because guards on real robots have to be fast.
+- [MuJoCo](https://mujoco.org/): a free simulator. It can measure the distance between two shapes, which is what a guard needs.
+- [CBFpy](https://github.com/StanfordASL/cbfpy): helps you write a steering guard in Python. [OSCBF](https://github.com/StanfordASL/oscbf) does the same for a whole arm.
+- [ros2_control](https://control.ros.org/master/doc/ros2_control/hardware_interface/doc/joint_limiting.html): connects your code to the motors of a real robot, and can limit each joint.
+- [LeRobot](https://huggingface.co/docs/lerobot/index): runs the SO-101. Its setting `max_relative_target` limits how far a joint may move in one step. Switch it on before your first test.
 
-These come from the limits that the research teams report about their own guards, and each one is something you can test for.
+Three ideas are also worth looking up. A **safety filter** is the general name for a guard like this. A **watchdog** is a timer that stops the robot when new data doesn't arrive. **Speed and separation monitoring** means slowing down as a person comes closer.
 
-1. **It never saw the obstacle.** A guard [can't protect against something the camera missed](https://arxiv.org/html/2609.22462). Hidden and transparent objects are the usual cases.
-2. **It protects only the hand.** Several guards check the gripper but not the elbow. [The rest of the arm can still hit something](https://arxiv.org/html/2512.11891v2).
-3. **It guards the wrong thing.** In one study, the system that names the hazard [picked a different object in 6 of 624 attempts](https://arxiv.org/html/2609.40007).
-4. **It confuses the model.** Pushing the arm off its usual path can put the model in a situation it never saw in training, and it [may then behave erratically](https://arxiv.org/html/2512.11891v2).
-5. **It has no safe answer.** Sometimes every allowed movement breaks a rule. One research guard [lets the original movement through](https://arxiv.org/html/2609.40007) in that case, and another [makes an emergency stop](https://arxiv.org/html/2606.09749). Someone has to make that choice on purpose, before it happens.
+If you only have time for three things, learn Python, MuJoCo and CBFpy.
 
-## What failing safely looks like
+## Project 1: Don't hit the cup
 
-When a guard isn't sure, the robot should do the safe thing. We built this into a sample lab cell, in simulation, where an arm loads a centrifuge while a technician works at the same bench.
+Something stands near the arm's path. Your guard has to keep the arm away from it and still finish the job.
 
-<Clip
-  src="/ml-safety-evaluation/sample-evaluation/clip-3-camera-fault.mp4"
-  poster="/ml-safety-evaluation/sample-evaluation/clip-3-camera-fault.jpg"
-  label="The safety camera fails during a job, the arm stops, and it carries on once good pictures return"
->
+**In simulation**
 
-The safety camera fails during a job. The arm stops, and carries on only when good pictures return.
+1. Load the SO-101 arm in MuJoCo. Make it move from the left side of the table to the right.
+2. Place an object near the path, in a different place each time.
+3. Cover the gripper, the wrist and the forearm with simple shapes, such as capsules. Before each step, measure the distance from each shape to the object.
+4. Write the stopping guard first: if a distance is below 5 cm, don't move.
+5. Then write the steering guard, and compare it with the stopping guard and with no guard. Run each one 200 times.
 
-</Clip>
+**On the SO-101 arm**
 
-Two rules made that cell much easier to check. Only one step, finding a hand in the picture, uses AI. Everything after "here is a hand" is fixed code that anyone can read. And the AI can't switch off the other protections, such as the speed limits and the emergency stop. You can see [how we tested it](/ml-safety-evaluation/sample-evaluation).
+1. Stand a paper cup near the path. Never use your hand, not even at the end.
+2. First type the cup's position into the program. When that works, let a camera find the cup.
+3. Run it 30 times without the guard and 30 times with it. Count the cups touched and the jobs finished.
 
-## What a guard is not
+**A mistake to avoid.** Don't report only the collisions. A guard that never lets the arm move has no collisions either. Always show both numbers.
 
-A guard like the one in this post is not a certified safety system, and you should never tell anyone that it is.
+**You are done when** the arm touches the cup much less often and still finishes most of its jobs.
 
-Certified safety functions run on special hardware that is built to fail in a known way, such as a safety controller, a light curtain or an emergency stop circuit. An ordinary computer with a graphics card is not that. A Siemens team working on a humanoid robot [says so directly](https://arxiv.org/html/2608.02809) about their own setup: because the robot's onboard computer is not safety-rated, what runs on it is not a certified safety system.
+## Project 2: The camera stops working
 
-In practice there are two layers:
+The camera freezes, but the AI keeps going. It is now moving by an old picture. Your guard has to notice this and hold the arm still.
 
-- **The certified layer** is simple, and its job is to stop the machine.
-- **The software guard** is smarter. It keeps the robot working near people and objects, so that the certified layer rarely has to act.
+The first version is only a few lines:
 
-The law cares about the difference. From 20 January 2027, the EU's [Machinery Regulation](https://single-market-economy.ec.europa.eu/sectors/mechanical-engineering/machinery_en) requires [an outside body to assess](https://digital.nemko.com/regulations/eu-machinery-regulation) safety components that use self-evolving machine learning. Before you write any code, find out which of your parts count as a safety function. That one decision changes how much testing and paperwork you need.
+```python
+MAX_AGE = 0.2  # seconds
 
-## Libraries and ideas to know
+def check_picture(wanted, current_position, picture_taken_at, now):
+    if now - picture_taken_at > MAX_AGE:
+        return current_position   # too old: stay where you are
+    return wanted
+```
 
-You don't need all of these to start. The ideas come first, because libraries change and ideas stay.
+**In simulation**
 
-### The ideas
+1. Use the moving arm from Project 1.
+2. Create three faults: no new picture, a picture that arrives half a second late, and the same picture sent again and again.
+3. Add the check above. It catches the first two. For the third, also compare each picture with the last one, because a real camera picture is never exactly the same twice.
+4. Measure how far the arm moves between the fault and the stop.
 
-- **Control barrier function (CBF):** the rule in our steering guard. It limits how fast the robot may approach a danger. [This overview paper](https://arxiv.org/abs/1903.11199) is a standard place to start.
-- **Safety filter:** the general name for code that takes a wanted movement and returns the closest safe one. Search for this term to find most of the research.
-- **Quadratic program (QP):** a type of maths problem that finds the smallest change that obeys every limit. Our guard has one obstacle, so one line was enough. With an arm, many obstacles and joint limits, you solve a QP at every step.
-- **Forward kinematics and the Jacobian:** how you turn joint angles into the position and speed of every part of the arm. You need them to protect the elbow and not only the hand.
-- **Signed distance:** how far apart two shapes are, with a negative number when they overlap. It is what a guard measures.
-- **Speed and separation monitoring:** the safety-standard name for slowing down or stopping as a person comes closer.
-- **Watchdog:** a timer that stops the robot when fresh data doesn't arrive in time. It is the answer to the frozen camera.
+**On the SO-101 arm**
 
-### The libraries
+1. Clear the table, and keep your hands away from the arm.
+2. Pull out the camera cable while the arm is moving. Film it with your phone in slow motion.
+3. Count the frames between pulling the cable and the arm standing still. That is your real stopping time.
+4. Reconnect the camera. The arm should continue only when good pictures have come back.
 
-**To write the guard**
+**A mistake to avoid.** Don't cut the power to stop this arm. Without power it falls. Hold its position instead.
 
-- [CBFpy](https://github.com/StanfordASL/cbfpy): control barrier functions in Python. This is the easiest next step after our script.
-- [OSCBF](https://github.com/StanfordASL/oscbf): a ready-made safety filter for whole robot arms, built on CBFpy. It is made to work with learned models too.
-- [OSQP](https://osqp.org/): a fast, free QP solver. [qpsolvers](https://github.com/qpsolvers/qpsolvers) lets you switch between several solvers from Python.
-
-**To know where the robot is and how close things are**
-
-- [Pinocchio](https://github.com/stack-of-tasks/pinocchio): fast kinematics and dynamics for robot arms, in C++ and Python.
-- [Coal](https://github.com/coal-library/coal): distance and collision checks between shapes. You may see its old name, HPP-FCL.
-- [MuJoCo](https://mujoco.readthedocs.io/en/stable/overview.html): the free simulator to test in. It can also measure the distance between two shapes.
-
-**To run it on a real robot**
-
-- [ros2_control](https://control.ros.org/master/doc/ros2_control/hardware_interface/doc/joint_limiting.html): connects your code to the motors in ROS 2, and can enforce joint limits just before the hardware.
-- [MoveIt Servo](https://moveit.picknik.ai/main/doc/examples/realtime_servo/realtime_servo_tutorial.html): moves an arm in real time and slows it down near collisions.
-- [Nav2 Collision Monitor](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/collision_monitor/): the same idea for robots on wheels. It reads the sensors directly, without going through the route planner.
-
-If you only have time for three, learn **MuJoCo, CBFpy and ros2_control**. Together they cover testing a guard, writing one and running one. None of these libraries makes your guard certified.
-
-## What AI will do, and what stays with you
-
-AI tools can already write the function above. We expect that to improve.
-
-<WhoDoesWhat
-  ai="Writing distance checks and unit tests, generating test scenes, and drafting the safety documents."
-  people="Choose the limits, decide what happens when there is no safe answer, find the delays on the real robot, and explain to an assessor why the design is safe."
-  tools="Python and C++, MuJoCo, CBFpy and ros2_control, plus the basics of three standards: ISO 12100 (risk assessment), ISO 10218 (industrial robots) and ISO 13849 (safety parts of control systems)."
-  start="Follow the four-week plan below."
-/>
-
-Companies hire for exactly this. FieldAI, for example, has advertised for [a safety engineer](https://jobs.lever.co/field-ai/80363431-4bee-4c82-b6e4-8b556c1a2fd4) to build monitors that check every movement before it reaches the robot.
-
-## Build your first guard in four weeks
-
-1. **Week 1: run ours.** Download [the script](/blogs/code/safety_guard.py). Change the margin, the speed and the `caution` value, and predict each result before you run it.
-2. **Week 2: make it harder.** Add a second obstacle. Then add noise to the obstacle's position. Find a scene where the steering guard gets stuck, and decide what it should do there.
-3. **Week 3: move to a real arm model.** Install MuJoCo, which is free, and load one of its robot arms. Use CBFpy or OSCBF to guard the elbow as well as the hand.
-4. **Week 4: try to break it.** Freeze the camera. Send movements that aren't numbers. Delay the data by half a second. The robot should stop safely every time.
-
-Then write one page with your numbers: collisions, finished jobs, slowest reaction, and every test that failed. If you run 299 random tests with no collision, you can say with 95% confidence that the true collision rate is below 1%. You can't say it is zero.
-
-That page is what an employer or a safety assessor will want to see. It shows that you know what your guard can't do.
+**You are done when** the arm stops in 20 tries out of 20, and you can say how many centimetres it moves before it stops. Twenty good tries don't prove that it will always stop, so say that in your report too.
 
 ## What to read next
 
-The next post covers what happens when something goes wrong anyway: [how to replay a robot failure from its logs](/blogs/replay-robot-failures).
+[How to test robot AI and find out why it failed](/blogs/test-robot-ai) is the guide to area 1. A guard needs good tests too.
 
-If you have an AI model that moves a real robot near people, [our safety team can help](/robot-safety).
+Are you building a robot that works near people? [Tell us about it](mailto:info@dodao.com).

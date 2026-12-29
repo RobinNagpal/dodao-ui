@@ -85,7 +85,7 @@ The scores are our judgement, based on the sources linked in this post. Use them
 
 ## What you need for the projects
 
-**For the simulation projects:** a laptop, Python and [MuJoCo](https://mujoco.org/), a free simulator. There is a [ready-made model of the SO-101](https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101) for it. When we ran that model on our own computer, one minute of robot time took well under a second.
+**For the simulation projects:** a laptop, Python and [MuJoCo](https://mujoco.org/), a free simulator. There is a [ready-made model of the SO-101](https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101) for it.
 
 **For the arm projects:** an [SO-101](https://github.com/TheRobotStudio/SO-ARM100), an open design that you can build or buy. The parts for one arm cost about $122, or $230 with a second arm that you move by hand to control the first. You also need the 3D-printed pieces and one or two USB cameras. [LeRobot](https://huggingface.co/docs/lerobot/so101), a free library, records your demonstrations, trains a model on them and runs it on the arm.
 
@@ -100,6 +100,8 @@ For each area we give the product, the reasons and the best argument against it.
 ### 1. Testing robot AI and finding out why it failed
 
 **What you would sell:** a testing service for companies that build robots. They send you a new version of their robot's AI. You tell them if it is better than the old one. When it fails, you find the cause, and you make sure the same failure can't come back unnoticed.
+
+You can also help with the step after the test, which is a safe update. The new version goes to a few robots first. If they do worse, the old version comes back. Your test results tell the company when it is safe to continue.
 
 **Why it is first**
 
@@ -131,7 +133,7 @@ For each area we give the product, the reasons and the best argument against it.
         'Mark the starting places on the table with tape. Let each version try 30 times.',
         'Check if the real arm and the simulator choose the same winner.',
       ],
-      done: 'your program says "can\'t tell" when you compare a version with itself. With only 30 tries, a difference smaller than about 33 points could be luck.',
+      done: 'your program says "can\'t tell" when you compare a version with itself. With only 30 tries, you can only count on noticing a big difference, of about 33 points.',
     },
     {
       title: 'Why did it drop the cube?',
@@ -151,7 +153,7 @@ For each area we give the product, the reasons and the best argument against it.
   ]}
 />
 
-Read the full guide: [how to replay a robot failure from its logs](/blogs/replay-robot-failures).
+Read the full guide: [how to test robot AI and find out why it failed](/blogs/test-robot-ai).
 
 ### 2. Safety guards around the AI
 
@@ -264,6 +266,8 @@ Read the full guide: [how to build a safety guard around an AI robot model](/blo
 ### 4. One real job for one industry
 
 **What you would sell:** a robot that does one job well for one kind of customer. It could pack small orders for online shops, or sort parts for a small factory. You start with an arm you can buy and a free AI model. Your work is the last part: making it reliable at that job, in that place.
+
+Part of that work is setting up the robot at each new site. Somebody has to position the cameras, check the light, and mark the areas where the robot must not go. If you build a simple tool that guides a person through these steps and saves the settings, your second customer will take much less time than your first.
 
 **Why it is fourth**
 
@@ -454,9 +458,9 @@ This is a forecast, and parts of it could be wrong. We would rethink it if we sa
 
 ## What comes next
 
-We are taking the five areas one at a time. Two detailed guides are ready, one on the failure part of area 1 and one on area 2:
+We are taking the five areas one at a time. The guides to areas 1 and 2 are ready:
 
-- [How to replay a robot failure from its logs](/blogs/replay-robot-failures)
+- [How to test robot AI and find out why it failed](/blogs/test-robot-ai)
 - [How to build a safety guard around an AI robot model](/blogs/robot-safety-guard)
 
 If you are working on one of these problems now, [tell us about it](mailto:info@dodao.com). We would like to include real examples.
