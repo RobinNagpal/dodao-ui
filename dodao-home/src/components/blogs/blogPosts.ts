@@ -32,6 +32,42 @@ export const blogPosts: BlogPost[] = [
     },
   },
   {
+    slug: 'robot-training-data',
+    title: 'How to clean training data for robots',
+    summary:
+      'Robots learn by copying recorded examples, including the bad ones. A short guide in simple English: how to find the bad examples, how to use video of people, what you could sell, and two projects to build.',
+    topic: 'Robot training data',
+    date: '2026-12-29',
+    keyFigure: {
+      value: '60%',
+      label: 'of the examples were enough. Robots trained on the best ones did better than robots trained on all of them, in a study published in 2026.',
+    },
+  },
+  {
+    slug: 'one-robot-job',
+    title: 'How to make a robot do one real job',
+    summary:
+      'A free AI model and an arm you can buy are not enough for a real customer. A short guide in simple English: how to choose the job, how good it has to be, what you could sell, and two projects to build.',
+    topic: 'Robots at work',
+    date: '2026-12-29',
+    keyFigure: {
+      value: '2,535',
+      label: 'examples from its own factory were not enough for Siemens. Its robot still did not meet expectations at one packing job.',
+    },
+  },
+  {
+    slug: 'robot-force-control',
+    title: 'How to teach a robot how hard to press',
+    summary:
+      'Most robot AI knows where to move, but not how hard to press. A short guide in simple English: how a robot can feel, how it should react, what you could sell, and two projects to build.',
+    topic: 'Force control',
+    date: '2026-12-29',
+    keyFigure: {
+      value: '66%',
+      label: 'of tries worked for a robot AI that can feel, against 31% for a well-known one that cannot, in five jobs that need touch.',
+    },
+  },
+  {
     slug: 'robot-safety-guard',
     title: 'How to build a safety guard around an AI robot model',
     summary:

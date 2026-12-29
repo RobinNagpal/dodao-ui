@@ -1,0 +1,215 @@
+<KeyPoints>
+
+- You take an arm that you can buy and an AI model that is free, and you make them do one job for one kind of customer.
+- The hard part is the last part. A robot that works 95% of the time sounds good, but it can still need help 24 times in one shift.
+- Checking after every step, and trying again, is often the quickest way to a reliable robot.
+
+</KeyPoints>
+
+This is the guide to area 4 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027). It explains what the work is, what you could sell, which tools to learn, and how to build the two projects.
+
+## What this work is
+
+Think of a small online shop that sells soap, brushes and towels. Two people pack orders all day. The owner doesn't want "a robot". They want boxes with the right things in them.
+
+You don't build the arm, and you don't build the AI model. You choose them, teach them this one job, and stay until it works in that room, with those products.
+
+<StepFlow
+  steps={[
+    { title: 'Choose', text: 'One job that happens many times a day' },
+    { title: 'Teach', text: 'Record examples in the real place' },
+    { title: 'Check', text: 'Did each step work? If not, try again' },
+    { title: 'Measure', text: 'Count orders, mistakes and calls for help' },
+  ]}
+/>
+
+## Which job should you choose?
+
+This decision matters more than the choice of robot or AI model.
+
+<DataTable
+  columns={['Question', 'Good sign', 'Bad sign']}
+  rows={[
+    ['How often does it happen?', 'Hundreds of times a day', 'A few times a week'],
+    ['What does a mistake cost?', 'Somebody packs one box again', 'Somebody gets hurt, or a machine breaks'],
+    ['How different are the objects?', 'Twenty products that rarely change', 'Thousands, with new ones every week'],
+    ['Can you count the result?', 'Orders packed per hour', '"It helps the team"'],
+    ['Who else is doing it?', 'Nobody, because it is too small or too strange', 'Large companies with hundreds of millions'],
+  ]}
+/>
+
+Counting the result matters most. GXO, a large warehouse company, has run [about 45 tests with humanoid robots](https://ncep.substack.com/p/ep14-judge-robotics-by-what-customers). Its chief executive says that they haven't earned their money back yet. A robot that can do a bit of everything is hard to pay for. A robot that packs 60 orders an hour is easy to compare with the cost of a person.
+
+## How good is good enough?
+
+Better than most beginners think. Say that your robot packs 60 orders an hour in an eight-hour shift. That is 480 orders:
+
+<DataTable
+  columns={['Orders packed without help', 'Calls for help in one shift']}
+  rows={[
+    ['80%', '96'],
+    ['95%', '24'],
+    ['99%', 'About 5'],
+    ['99.9%', 'One every two shifts'],
+  ]}
+/>
+
+At 80%, one person has to stand next to the robot all day. The shop has saved nothing.
+
+Nomagic, whose robots pick items in warehouses, says that its AI model alone [doesn't reach 99.9% yet](https://thenextweb.com/news/nomagic-vla-warehouse-robots-ai-brain). So it puts ordinary software around the model, which catches the mistakes. It also says that its robots now need human help about half as often as before.
+
+That is good news for you. You don't have to wait for a perfect AI model. You can build the part around it.
+
+## Check after every step
+
+Packing one order takes several steps: find the soap, pick it up, move it, put it in the box, and do the same for the brush. Small mistakes add up. If each of five steps works 95% of the time, the whole order works only 77% of the time.
+
+Tests on real robots show the same problem. In [a December 2026 study](https://arxiv.org/abs/2612.16633), the best AI finished 85% of the tasks with one step, but no AI finished more than 37% of the tasks with two or three steps.
+
+Now add a check after each step. If the step failed, the robot tries once more. In our example, the order now works almost 99% of the time, as long as the check notices every failure and the second try is as good as the first.
+
+The checks can be simple:
+
+<DataTable
+  columns={['Step', 'Simple check']}
+  rows={[
+    ['Did I pick something up?', 'The gripper stopped before it closed completely'],
+    ['Is it the right thing?', 'Compare a camera picture with a photo of the product'],
+    ['Is it in the box?', 'A small scale under the box got heavier by the right amount'],
+    ['Is the order complete?', 'The total weight matches the list'],
+  ]}
+/>
+
+Also decide when to give up. After two failed tries, the robot should put the box aside and call a person. One slow order is better than a robot that repeats the same mistake for an hour.
+
+## What happened in a real factory
+
+Siemens published an honest report about [one packing job](https://arxiv.org/html/2605.27461). A robot had to take a plastic bag of accessories from a pile and push it into a box. The team used π0.5, a well-known free model, and recorded 2,535 examples in the factory. The final result still did not meet their expectations.
+
+Three things in the report are useful for a small team:
+
+- **They started easy.** First a few bags in good positions, and later full, messy piles. They moved on only when the robot reached 70% in the easier version.
+- **They recorded recoveries.** 242 examples show what to do after a failed grab or after picking up two bags.
+- **The camera was a big problem.** Many failures happened because the camera couldn't see the important part. Moving a camera is cheaper than recording 1,000 more examples.
+
+## Make the second customer easier than the first
+
+At the first shop, you will spend days on small things: where the camera goes, how bright the light is, how high the table is. If all of that stays in your head, the second shop will take just as long.
+
+So build a short setup program that asks for one thing at a time:
+
+1. Put the camera here. Is this marker visible in the picture?
+2. Is the light bright enough? Test it in the morning and in the evening.
+3. Show me each product from four sides.
+4. Mark the areas where the arm must not go.
+5. Pack ten test orders. Save the result and all settings.
+
+This is what turns a project into a product.
+
+## How customers pay
+
+<DataTable
+  columns={['Way to pay', 'Example', 'Who has the risk?']}
+  rows={[
+    ['For each finished piece', 'Builders pay Monumental for finished walls, and not for its robots', 'You'],
+    ['Every month', 'Brightpick offers its warehouse robots from under $2,000 a month', 'Shared'],
+    ['Once, for the whole project', 'Common for custom machines', 'The customer'],
+  ]}
+/>
+
+[Monumental](https://thenextweb.com/news/monumental-32m-khosla-bricklaying-robots-uk-us) lays bricks and now has more than 150 robots. Brightpick's price is from [the same article](https://ncep.substack.com/p/ep14-judge-robotics-by-what-customers) as the GXO number above. Payment for each piece is easy to sell, but you pay for every bad day. For a first customer, we would ask for a fixed price for a short test, and then a monthly fee.
+
+## What you could sell
+
+These are our suggestions for a small team. You don't need all five.
+
+<DataTable
+  columns={['Service', 'Who would pay', 'Why they need it']}
+  rows={[
+    ['A two-week test on their own products', 'Small shops and factories that are unsure', 'They see numbers before they spend real money'],
+    ['One complete robot for one job', 'Companies with one boring job, all day long', 'They want finished work, and not a robot project'],
+    ['Checks and second tries for a robot they already have', 'Companies whose robot stops too often', 'Fewer stops, without buying a new robot'],
+    ['Setup at each new site', 'Robot makers with more customers than engineers', 'Every site has its own light, tables and products'],
+    ['Monthly care', 'Everybody who has a robot running', 'New products arrive, and things wear out'],
+  ]}
+/>
+
+We would start with the two-week test. It is small enough for a customer to say yes, and you learn if the job is a good one before you promise anything.
+
+You also need someone who knows the industry. If you have never packed orders, spend two days packing them. You will see problems that nobody would have told you about.
+
+## Tools to learn
+
+- **Python** for everything in this guide.
+- [LeRobot](https://huggingface.co/docs/lerobot/index): records examples and trains models. [SmolVLA](https://huggingface.co/docs/lerobot/smolvla) is a small, free robot model that you can train further.
+- [OpenCV](https://github.com/opencv/opencv): simple camera checks, such as "is the box empty?".
+- [py_trees](https://py-trees.readthedocs.io/): describes a job as steps, with checks and second tries.
+- [MuJoCo](https://mujoco.org/): a free simulator, to try the job before you touch the real arm.
+
+Three ideas are also worth looking up. A **behaviour tree** is a clear way to write down steps and what to do when one fails. **Cycle time** is how long one piece takes. **Intervention rate** is how often a person has to help.
+
+If you only have time for three things, learn Python, LeRobot and OpenCV.
+
+## Project 1: Pack a small order
+
+A shop sends a list, such as "one soap, two pens". The arm puts those things into a box.
+
+The heart of the program is short:
+
+```python
+def pack(order):
+    for item in order:
+        for attempt in range(2):
+            pick_and_place(item)
+            if is_in_box(item):
+                break            # it worked: go to the next item
+        else:
+            return call_person(item)   # two failed tries
+    return "done"
+```
+
+**In simulation**
+
+1. Put three kinds of objects and an empty box on the table.
+2. Write `pick_and_place` first with the known positions of the objects. Later, replace it with a trained model.
+3. Write `is_in_box`. In the simulator, you can ask for the true position of each object.
+4. Make the arm fail on purpose in one of ten grabs. Pack 200 orders with the check and 200 without it, and compare.
+
+**On the SO-101 arm**
+
+1. Use three light objects that the gripper can hold, and put a small kitchen scale under the box.
+2. Let the arm pack 30 orders while you only watch.
+3. Each time you have to help, write down why. Fix the most common reason, and run 30 more.
+
+**A mistake to avoid.** Don't let the robot tell you that it did well. Count the boxes yourself. A bad check says "done" when the box is empty.
+
+**You are done when** you know three numbers: how many orders were right, how long each one took, and how often you had to help. A customer will ask for all three.
+
+## Project 2: Sort good parts from bad ones
+
+Many factories check small parts by eye. Here the arm looks at each part and puts it into the "good" box or the "bad" box.
+
+**In simulation**
+
+1. Make 100 simulated parts. Give 20 of them a fault, such as a missing hole or the wrong size.
+2. Take a picture of each part from above. Start with a simple rule, such as counting holes with OpenCV.
+3. Let the arm put each part into the right box.
+4. Change the light and turn the parts. Find out when your rule stops working.
+
+**On the SO-101 arm**
+
+1. Use bottle caps or 3D-printed parts, and damage 20 out of 100.
+2. Run all 100 past the camera and into the boxes.
+3. Count two mistakes separately: bad parts in the good box, and good parts thrown away.
+
+Look at both numbers. A program that calls every part "good" is right 80% of the time, and it is useless.
+
+**A mistake to avoid.** Don't test with the same 100 parts that you used to write the rule. Damage some new ones, in new ways.
+
+**You are done when** you have both counts for 100 parts. Then ask someone who runs a factory which mistake costs them more, and improve that one.
+
+## What to read next
+
+[How to teach a robot how hard to press](/blogs/robot-force-control) is the guide to area 5. Many jobs in factories need a sense of touch.
+
+Do you have a boring job that a robot could do? [Tell us about it](mailto:info@dodao.com).
