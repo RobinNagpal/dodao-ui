@@ -41,10 +41,13 @@ export const blogPosts: BlogPost[] = [
     slug: 'robotics-software-focus-2027',
     title: 'What to focus on in robotics software in 2027',
     summary:
-      'AI can now write much of the code a robot needs. It still struggles to show that the robot works. Here are five specific software jobs where we expect people to be needed for the next three to five years, and how to start in each one.',
+      'We compared ten areas of robotics software for a new startup or a new engineer, and picked five. Here is how we scored them, what you could sell in each one, and 20 projects to start with, using a free simulator or a low-cost robot arm.',
     topic: 'Robotics careers',
     date: '2026-12-28',
-    keyFigure: { value: '1 in 8', label: 'attempts finished by the best general robot model in a 2026 test on real robots' },
+    keyFigure: {
+      value: '37%',
+      label: 'is the most any AI finished of tasks with two or three steps, in a December 2026 test on real robots. A person driving the arm finished 77%.',
+    },
   },
 ];
 

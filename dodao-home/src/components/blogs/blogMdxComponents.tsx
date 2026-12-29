@@ -15,12 +15,12 @@ function KeyPoints({ children }: { children: ReactNode }) {
 }
 
 /** For one area of work: what AI takes over, what people keep, what to learn, and a first project. */
-function WhoDoesWhat({ ai, people, tools, start }: { ai: string; people: string; tools: string; start: string }) {
+function WhoDoesWhat({ ai, people, tools, start }: { ai: string; people: string; tools: string; start?: string }) {
   const rows = [
     { label: 'AI will do more of', text: ai },
     { label: 'People will still', text: people },
     { label: 'Tools to learn', text: tools },
-    { label: 'A first project', text: start },
+    ...(start ? [{ label: 'A first project', text: start }] : []),
   ];
   return (
     <dl className="my-7 divide-y divide-border border-y border-border">
@@ -31,6 +31,55 @@ function WhoDoesWhat({ ai, people, tools, start }: { ai: string; people: string;
         </div>
       ))}
     </dl>
+  );
+}
+
+type Project = {
+  title: string;
+  /** What to build, step by step. */
+  build: string;
+  /** The result that proves it works. */
+  result: string;
+  /** Published work the project builds on. */
+  source?: { text: string; href: string };
+};
+
+/** Practice projects for one area: some need only a simulator, some a real low-cost arm. */
+function Projects({ simulation, arm }: { simulation: Project[]; arm: Project[] }) {
+  const groups = [
+    { name: 'In simulation only', projects: simulation },
+    { name: 'With an SO-101 arm', projects: arm },
+  ];
+  return (
+    <div className="my-8 space-y-8">
+      {groups.map((group) => (
+        <div key={group.name}>
+          <p className="text-base font-semibold text-primary">{group.name}</p>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+            {group.projects.map((project) => (
+              <li key={project.title} className="flex flex-col bg-bg p-5">
+                <p className="text-lg font-semibold leading-snug text-heading">{project.title}</p>
+                <p className="mt-2.5 flex-1 text-base leading-7 text-body">{project.build}</p>
+                <p className="mt-4 border-t border-border pt-3 text-base leading-7 text-body">
+                  <span className="font-semibold text-heading">What to show: </span>
+                  {project.result}
+                </p>
+                {project.source && (
+                  <a
+                    href={project.source.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 text-sm leading-6 text-link underline decoration-link/40 underline-offset-4 hover:decoration-link"
+                  >
+                    {project.source.text}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -129,6 +178,7 @@ export const blogMdxComponents: MDXComponents = {
   ),
   KeyPoints,
   WhoDoesWhat,
+  Projects,
   StepFlow,
   DataTable,
   Clip,
