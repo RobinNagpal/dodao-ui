@@ -1,23 +1,17 @@
-import {
-  DeveloperJobsChart,
-  EmployerSkillsChart,
-  RobotInstallationsChart,
-  RobotModelSuccessChart,
-  RobotRepairChart,
-  SafeFromAutomationChart,
-} from './charts';
+import { AreaScoresChart, DeveloperJobsChart, EmployerSkillsChart, RobotInstallationsChart, RobotRepairChart, RobotStepsChart } from './charts';
 
 <KeyPoints>
 
-- Writing robot code is getting cheap. Checking that it works on a real robot is not.
-- We would pick one of five software jobs: safety guards around AI models, tools that replay robot failures, release checks for new models, force control, or turning human movements into robot training data.
-- Learn Python, C++ and Linux first. Employers name them far more often than any robotics tool.
+- Writing robot code is getting cheap. Showing that a robot works, and keeps working, is still hard.
+- We scored ten areas of robotics software. Our five are testing robot AI, safety guards, training data, one real job for one industry, and force control.
+- We also explain the five we left out, and when you should choose one of them instead.
+- Each of our five has two projects. You build them in a free simulator first, then repeat them on the SO-101, a low-cost robot arm.
 
 </KeyPoints>
 
-This post is for people coming into robotics: students, software engineers changing field, and small teams deciding what to be good at. We use published numbers where they exist. Where we are giving our own opinion, we say so.
+This post is for people coming into robotics: a small team starting a company, a software engineer changing field, or a student. It answers one question. If you start now, with little money and no customers yet, what should you work on?
 
-"Will not be automated" needs a definition too. We expect AI to help with every job in this post. We mean work where, for the next three to five years, a person still has to design it, decide, or take responsibility.
+We looked for work where a person will still have to design, decide or take responsibility for the next three to five years. AI will help with all of it. We use published numbers where they exist, and we say so when we are giving our own opinion.
 
 ## More robots are going to work
 
@@ -27,9 +21,7 @@ Factories installed 603,307 industrial robots in 2025, 11% more than the year be
 
 Every one of those robots runs on software that has to be kept safe, updated and fixed when something fails. That work grows with the number of robots in use, so it continues even in a year when sales are slow.
 
-Hiring shows the same need. On 27 December 2026, a [count of 122 US robot employers](https://www.apollotechnical.com/robotics-engineering-report/) found 1,991 open roles in software, autonomy and simulation. That was the largest technical group.
-
-One caution: most of these robots are arms doing fixed jobs, not humanoids. The IFR says most humanoids are still prototypes or pilots, and that general-purpose AI for robots is not yet ready for industry. If you plan around humanoids alone, you are betting on the least proven part of the field.
+One caution: most of these robots are arms doing fixed jobs, not humanoids. The IFR says most humanoids are still prototypes or pilots. If you plan around humanoids alone, you are betting on the least proven part of the field.
 
 ## Writing code is what AI does best
 
@@ -41,166 +33,430 @@ New developers seem to feel it most. Payroll data from Stanford researchers show
 
 A later update, with data to November 2026, puts the youngest group [about 15% below](https://datahub.io/blog/junior-dev-hiring) where it started, so the drop has eased a little. The researchers also say their data describes the change and does not prove that AI caused it.
 
-Still, the lesson for a newcomer is clear enough. If the only thing you offer is writing standard code, you are competing with AI at the thing it does best.
+Still, if the only thing you offer is standard code, you are competing with AI at the thing it does best. That is true for a startup as well as for a person.
 
-## Working code is not a working robot
+## Robots got better this year, but not reliable
 
-A web page that passes its tests will usually work for the next visitor. A robot can pass every test and still drop the part, because the light changed or the gripper pad wore down.
+Robot AI improved quickly in 2026. In November, a general AI model writing its own robot code scored [97% on six short tasks](https://robocurve.org/blog/codex-vs-inspect-robots/) with real robot arms. The testers had picked those six as the easiest in a larger set.
 
-In 2026, researchers ran ten general-purpose robot models on [18 tasks with real robot arms](https://arxiv.org/abs/2607.04434). Each model was trained on 100 examples of every task. The best one finished 12.8% of its attempts.
+Later that month, the same testers chose [six other tasks that people find easy](https://robocurve.org/blog/six-easy-tasks/), such as opening a padlock with its key or putting a letter in an envelope. A person driving the robot arms finished all six. Two of the best AI models tried 36 times each and finished none.
 
-<RobotModelSuccessChart />
+Tasks with more than one step are hard as well. A December study ran twelve AI systems and human operators on the [same robot arm, with everyday table tasks](https://arxiv.org/abs/2612.16633).
 
-This is one test with little training data for each task, and a robot built for a single job can do far better. But the result shows how far we are from a robot that you can simply tell what to do.
+<RobotStepsChart />
 
-AI has a similar problem with the code around the robot. In [a study of faulty robot software](https://arxiv.org/abs/2611.23816), an AI model was given 50 programs with two planted faults each. It got 49 of them to pass the checks, but in 32 of those at least one fault was still inside.
+A task with two or three steps is still tiny compared with a real job. If each step works 85% of the time, a job with ten steps finishes only about one time in five.
+
+AI has a similar problem when it repairs robot code. In [a study of faulty robot software](https://arxiv.org/abs/2611.23816), an AI model was given 50 programs with two planted faults each. It got 49 of them to pass the checks, but in 32 of those at least one fault was still inside.
 
 <RobotRepairChart />
 
-Another study asked AI models to move code [from ROS 1 to ROS 2](https://arxiv.org/abs/2610.41168), the common software framework for robots. The best model got 10.9% right on the first try. More than half of all attempts built without errors and then failed when they were run.
+People who build and fund robots see the same gap. Cathay Innovation, an investment firm, [asked 135 investors, founders, operators and academics](https://cathayinnovation.com/cathay-innovation-robotics-physical-ai-2026-sentiment-survey/) what holds robots back. Handling rare situations came first, at 68%. Reliability came second, at 66%. The firm says its sample does not represent the whole industry, but the answer fits the test results.
 
-So the scarce skill is no longer producing the code. It is finding out whether the robot really works, and why it doesn't.
+So the scarce skill is finding out whether the robot really works, and why it doesn't.
 
-## Four signs that work will stay with people
+## How we chose: ten areas, four questions
 
-We use four questions to judge whether a job is safe from automation for a while.
+We made a list of the areas that get the most money, customers or attention in robotics software. Then we gave each one a score from 0 to 3 on four questions.
 
-1. **Does it need a real robot to check?** Software can be tried thousands of times a minute. A real arm moves at real speed, so every test costs time.
-2. **Must someone answer for it?** When a machine can hurt a person, somebody has to sign that it is safe. An AI model can't be held responsible.
-3. **Does it change at every site?** Floors, lighting, old machines and working habits differ, and much of it is not written down.
-4. **Is there little public data?** Language models learned from the internet. Robot data has to be made. Berkeley professor Ken Goldberg points out that an hour of driving a robot by hand gives you [about an hour of data](https://news.berkeley.edu/?p=134910).
-
-<SafeFromAutomationChart />
-
-## The five areas to focus on
-
-Each heading names a broad field. Under it is the one software job inside that field that we would aim for. They are in order, starting with the ones we think are safest.
-
-We left out installing robots at customer sites. That work is growing too, but much of it is hands-on, and this post is about software.
-
-### 1. Safety: a guard around the AI model
-
-**The job:** write the software that sits between an AI model and the robot's motors. It checks every movement before it happens, and slows, changes or stops the ones that would hit something, move too fast or press too hard.
-
-This works, and it is needed. In [one simulated test](https://arxiv.org/abs/2609.22462), a leading robot model avoided collisions 23.1% of the time by itself, and 91.2% with a guard around it. The difficult part is a guard that keeps people safe without making the robot useless. [Another team reports](https://arxiv.org/abs/2612.03665) that existing methods can make the robot worse at its task.
-
-The law adds pressure. The EU's new [Machinery Regulation](https://single-market-economy.ec.europa.eu/sectors/mechanical-engineering/machinery_en) applies from 20 January 2027. When a self-learning system is what keeps people safe, [an outside body has to assess it](https://machineryregulation.net/). A separate guard with fixed, simple rules is much easier to explain and test than the AI model itself.
-
-<WhoDoesWhat
-  ai="Writing the collision checks, the unit tests and the first draft of the safety documents."
-  people="Choose the limits, decide what the robot does when a limit is reached, and show that the guard still works when the AI model, a camera or the network fails."
-  tools="C++, ros2_control, MuJoCo, and control barrier functions, the maths behind many of these guards."
-  start="In MuJoCo, a free simulator, let a trained model move an arm around obstacles. Add a guard that checks each movement. Report collisions and finished tasks, with and without it."
+<DataTable
+  columns={['Question', 'Why we ask', 'What earns a 3']}
+  rows={[
+    ['Will it stay with people?', 'You need several years to become good at it', 'Someone must decide, or answer for the result, and AI cannot check itself'],
+    ['Do customers pay now?', 'A startup can run out of money before a market arrives', 'Several customers who are named or already paying'],
+    ['Is there room for a small team?', 'Some markets are full, or a big company gives the product away', 'Few strong rivals and few good free tools'],
+    ['Can you prove it cheaply?', 'Without customers, your own results are your only proof', 'A full demo in a simulator and on a low-cost arm'],
+  ]}
 />
 
-Read the full guide: [how to build a safety guard around an AI robot model](/blogs/robot-safety-guard).
+For the first question we looked for four signs. The work needs a real robot to check it. Somebody must answer for it if a person gets hurt. It changes from site to site. And there is little public data for AI to learn from.
 
-### 2. Fleet operations: replaying failures from robot logs
+<AreaScoresChart />
 
-**The job:** build tools that take the recording of a failed run and play it again in a simulator, so an engineer can see what went wrong and test a fix.
+### How to read the scores
 
-A fleet is all the robots a company has running, often in many places. When one of them fails at night, nobody is watching. All that is left is a recording of camera images, joint positions and software messages. Turning that into a failure you can repeat is slow work today.
+The scores are our judgement, based on the sources linked in this post. Use them as a guide.
 
-It also makes AI more useful. In the study of faulty software above, AI had to find two faults from measurements alone and named both in 10 of 50 cases. When it could test its guesses in a simulator, it found the cause every time. Somebody has to build that simulator setup and record the right data for it.
+- **Testing is the clearest pick.** It came first, or level with first, whichever question we counted as the most important.
+- **The next three are level.** Safety guards, training data and one real job all have 9 points. We put first the ones most likely to stay with people, then the ones that are easiest to prove.
+- **Fifth place is close.** Five areas have 7 points. The same rule put force control in fifth.
+
+**If you already have a customer with a robot problem, start there.** Our last question, about proving your work cheaply, matters most to a team with no customers. Without it, connecting robots to a customer's site scores as high as testing.
+
+## What you need for the projects
+
+**For the simulation projects:** a laptop, Python and [MuJoCo](https://mujoco.org/), a free simulator. There is a [ready-made model of the SO-101](https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101) for it. When we ran that model on our own computer, one minute of robot time took well under a second.
+
+**For the arm projects:** an [SO-101](https://github.com/TheRobotStudio/SO-ARM100), an open design that you can build or buy. The parts for one arm cost about $122, or $230 with a second arm that you move by hand to control the first. You also need the 3D-printed pieces and one or two USB cameras. [LeRobot](https://huggingface.co/docs/lerobot/so101), a free library, records your demonstrations, trains a model on them and runs it on the arm.
+
+Training a small model takes [one or two hours](https://huggingface.co/docs/lerobot/hardware_guide) on a rented graphics card. Don't try it on a computer without one.
+
+The SO-101 has limits. It is a light arm for learning, it can't measure force directly, and it falls when you cut the power. Results on it won't carry over to a factory robot, but the method will.
+
+## The five areas we would pick
+
+For each area we give the product, the reasons and the best argument against it. Then come two projects. You build each project in simulation first, and then repeat it on the real arm.
+
+### 1. Testing robot AI and finding out why it failed
+
+**What you would sell:** a testing service for companies that build robots. They send you a new version of their robot's AI. You tell them if it is better than the old one. When it fails, you find the cause, and you make sure the same failure can't come back unnoticed.
+
+**Why it is first**
+
+- **One good run proves little.** If a robot succeeds 18 times out of 20, its true success rate could be [anywhere from 68% to 99%](/robotics/learning). A new version that scores 19 may be no better.
+- **Simulator scores can mislead.** In the December study, the order of the models in two public simulator rankings matched the real robot [only weakly](https://arxiv.org/abs/2612.16633). Somebody has to find out when a simulator can be trusted.
+- **AI needs help to find a cause.** In the study of faulty software above, four AI models had to name the cause from measurements alone. The best was right in 38 of 94 cases. When they could see what a simulator shows for each possible fault, they were right almost every time.
+- **Companies already pay.** Antioch tests robots in simulation and [counts Amazon's Ring as a customer](https://thenextweb.com/news/antioch-32m-series-a-greylock-physical-ai-simulation). Foxglove stores and shows robot recordings, and [counts NVIDIA and Amazon as customers](https://www.felicis.com/blog/the-physical-world-has-no-data-stack).
+
+**The argument against it:** both of those companies have raised about $40 million or more, and NVIDIA gives away [a testing framework](https://isaac-sim.github.io/IsaacLab-Arena/release/0.4.0/index.html). Don't build another general tool. Choose one kind of task, such as packing or loading a machine, and become the team whose results match the real robot.
 
 <WhoDoesWhat
-  ai="Searching logs, grouping similar failures and suggesting a first cause."
-  people="Decide what to record, rebuild the scene closely enough that the failure happens again, and judge whether the fix solves the cause or only hides it."
-  tools="ROS 2 bags and MCAP (recording formats), Foxglove or Rerun (viewers), Python, and MuJoCo or Isaac Sim."
-  start="Record a simulated robot doing a task while a friend adds a fault without telling you. Write a script that rebuilds the run from the recording alone and makes the failure happen again."
+  ai="Building test scenes, searching recordings, and marking each attempt as a success or a failure."
+  people="Decide what counts as success, check the simulator against the real robot, judge whether a fix solves the cause, and make the call on a release."
+  tools="Python, basic statistics, MuJoCo or Isaac Lab, LeRobot, and Foxglove or Rerun to look at recordings."
+/>
+
+<Projects
+  projects={[
+    {
+      title: 'Is the new version better?',
+      idea: 'You changed the robot\'s AI. Did the change help? This project is a small program that gives you the answer.',
+      simulation: [
+        'Teach the simulated arm to pick up a cube. Train version A on 50 examples and version B on 150.',
+        'Let each version try 200 times, from the same starting places.',
+        'Write a program that compares the two scores and prints one answer: "B is better", "B is worse" or "can\'t tell".',
+      ],
+      arm: [
+        'Train both versions again, with examples from the real arm.',
+        'Mark the starting places on the table with tape. Let each version try 30 times.',
+        'Check if the real arm and the simulator choose the same winner.',
+      ],
+      done: 'your program says "can\'t tell" when you compare a version with itself. With only 30 tries, a difference smaller than about 33 points could be luck.',
+    },
+    {
+      title: 'Why did it drop the cube?',
+      idea: 'The robot failed, and all you have is a recording of how it moved. You find the cause by making the same failure happen again.',
+      simulation: [
+        'Ask a friend to choose one problem in secret: a weak motor, a heavy cube or a slippery cube.',
+        'Run the arm until it fails. Save where each joint was at every moment.',
+        'Try all three problems yourself. The one that looks most like the recording is your answer.',
+      ],
+      arm: [
+        'Create the same problems for real. Lower the power limit of one motor in software, use a heavier cube, or cover the cube with smooth tape.',
+        'Record 20 failures and keep a list of the true causes.',
+        'Let your program name the cause of each one, then check it against the list.',
+      ],
+      done: 'your program names the right cause in at least 15 of the 20 recordings. Guessing would get about 7.',
+    },
+  ]}
 />
 
 Read the full guide: [how to replay a robot failure from its logs](/blogs/replay-robot-failures).
 
-### 3. Testing: release checks for new model versions
+### 2. Safety guards around the AI
 
-**The job:** build the automatic test that decides whether a new version of a robot model is better than the one already in use.
+**What you would sell:** the software that sits between the robot's AI and its motors. It checks each movement first. It slows, changes or blocks the ones that would hit something, move too fast or press too hard. You fit it to one robot, and you hand over a test record that shows what it stops.
 
-Most software has tests that pass or fail. A robot model succeeds some of the time, so the test has to measure how often, and whether a change is real or luck. If a robot succeeds 18 times out of 20, its true success rate could be [anywhere from 68% to 99%](/robotics/learning). A new version that scores 19 out of 20 may not be better at all.
+**Why it is second**
 
-A good release check runs hundreds of [simulated](/robotics/simulation) attempts, keeps a list of rare cases that caused trouble before, and then picks the few tests worth repeating on a real robot.
+- **Guards work.** In [one simulated test](https://arxiv.org/abs/2609.22462), a leading robot model avoided collisions 23.1% of the time by itself, and 91.2% with a guard. On a real SO-101, a guard cut contact with a hazard [from 11 of 16 attempts to 3](https://arxiv.org/abs/2609.40007).
+- **The AI can't guard itself.** Researchers told AI models to do unsafe tasks with a real robot. On six of the tasks, [blurring the camera picture](https://papers.robocurve.org/abs/safety-refusal) cut the share they refused from 75% to 11.6%.
+- **The law adds pressure.** The EU's new [Machinery Regulation](https://single-market-economy.ec.europa.eu/sectors/mechanical-engineering/machinery_en) applies from 20 January 2027. When a self-learning system is what keeps people safe, [an outside body has to assess it](https://digital.nemko.com/regulations/eu-machinery-regulation). In [a survey of 1,000 robotics developers](https://itbrief.com.au/story/software-becomes-biggest-bottleneck-for-robotics-teams), two-thirds said certification had delayed their projects.
+
+**The argument against it:** buyers are not proven yet. SafeWorld, a safety testing startup with $12.2 million, still describes [early pilots](https://roboticsandautomationnews.com/2026/10/05/safeworld-emerges-from-stealth-with-12-2-million-to-develop-robot-safety-simulation-technology/105530/). In the Cathay survey, safety and regulation came last among the barriers, at 40%. You will also need a qualified safety assessor to work with, because your guard is not a certified safety system.
 
 <WhoDoesWhat
-  ai="Building test scenes, writing the scripts, and labelling each attempt as a success or a failure."
-  people="Define what counts as success, choose the rare cases, check that simulated results match the real robot, and decide whether to release."
-  tools="Python, basic statistics, MuJoCo or Isaac Lab, LeRobot, and an automated build system such as GitHub Actions."
-  start="Train two versions of a model on the same simulated task. Build one command that runs each 200 times, compares them, and says whether the difference is big enough to trust."
+  ai="Writing the collision checks, the unit tests and the first draft of the safety documents."
+  people="Choose the limits, decide what the robot does when a limit is reached, and show that the guard still works when the AI, a camera or the network fails."
+  tools="C++, ros2_control, MuJoCo, and control barrier functions, the maths behind many of these guards."
 />
 
-### 4. Control: adding a sense of force to AI models
+<Projects
+  projects={[
+    {
+      title: 'Don\'t hit the cup',
+      idea: 'Something is standing near the arm\'s path. Your code checks every small movement and stops or steers the arm before it touches the object.',
+      simulation: [
+        'Make the arm move from one side of the table to the other, with an object close to its path.',
+        'Before each small movement, measure the distance between the arm and the object. If it is too small, slow down, go around or stop.',
+        'Run it 200 times without your code and 200 times with it.',
+      ],
+      arm: [
+        'Stand a paper cup near the path. Never use your hand.',
+        'First tell the code where the cup is. When that works, let a camera find the cup.',
+        'Run it 30 times without your code and 30 times with it.',
+      ],
+      done: 'the arm touches the cup much less often and still finishes most of its jobs. If it only ever stops, nobody will use it.',
+    },
+    {
+      title: 'The camera stops working',
+      idea: 'If the camera freezes, the robot keeps acting on an old picture. It is moving blind. Your code notices this and holds the arm still.',
+      simulation: [
+        'While the arm is moving, freeze the picture. Next time, make it half a second late. Then send no picture at all.',
+        'Write code that checks how old each picture is. If it is too old, the arm must hold its position.',
+        'Measure how far the arm still moves after the picture is lost.',
+      ],
+      arm: [
+        'Pull out the camera cable while the arm is moving.',
+        'Film it with your phone in slow motion.',
+        'Count the time between pulling the cable and the arm standing still. Keep the motors powered, because this arm falls without power.',
+      ],
+      done: 'the arm stops in 20 tries out of 20, and you can say how many centimetres it moves before it stops.',
+    },
+  ]}
+/>
 
-**The job:** write the control software that lets a model decide how hard to press, as well as where to move.
+Read the full guide: [how to build a safety guard around an AI robot model](/blogs/robot-safety-guard).
 
-Most general robot models only output positions. That is enough to pick up a box. It is not enough to plug in a connector, wipe a surface or open a tube, where a millimetre too far breaks something.
+### 3. Training data for robots
 
-In 2026, a model built to control force finished [66% of its attempts](https://arxiv.org/html/2603.15169v1) on five such tasks with a real robot. That was 35 points more than π0.5, the best model in the earlier chart. Just feeding force readings into an older model did not help: it finished 17%. The gain came from designing the model and its control around force, and that is the skill to learn.
+**What you would sell:** cleaner training data. Robots learn by copying examples. A company sends you its recordings, of people or of robots. You remove the bad ones, turn the rest into a form the robot can use, and show that the robot learned more from it.
+
+**Why it is third**
+
+- **This is where customers spend.** Mecka sells recordings of people doing physical tasks to AI labs. It says its sales now run at [more than $100 million a year](https://techcrunch.com/2026/12/08/robotics-startup-mecka-raises-126m-at-1-4b-valuation-just-2-months-after-last-round/).
+- **Less data can be better.** Researchers kept the most useful 60% of their examples and threw away the rest. Success [rose by 20.5 points on average](https://arxiv.org/abs/2612.29411) across six tasks.
+- **Copying a human hand is still hard.** One team made an SO-101 copy a person's hand from video. It worked [86.7% of the time on a tidy table and 9.3% in shops](https://arxiv.org/abs/2603.11383), where other objects hid the hand.
+
+**The argument against it:** Mecka is worth $1.4 billion, and collecting recordings takes a large staff. Don't compete there. Clean and convert the data that others collect. This area is also changing the fastest, so expect to change your product within a year or two.
+
+<WhoDoesWhat
+  ai="Tracking hands in video, labelling the steps of a task, and removing obviously bad recordings."
+  people="Match a human hand to a specific gripper, remove movements the arm can't make, line up the timing of different sensors, and find which examples are missing."
+  tools="Python, MediaPipe (hand tracking), inverse kinematics (working out joint angles from a hand position), and the LeRobot dataset format."
+/>
+
+<Projects
+  projects={[
+    {
+      title: 'Throw away the bad examples',
+      idea: 'A robot copies its examples, including the bad ones. Your program finds the bad examples and removes them before the robot learns from them.',
+      simulation: [
+        'Make 200 examples of the arm stacking one block on another. Spoil 60 on purpose, with long pauses, detours and missed grabs.',
+        'Write a program that gives each example a score, without knowing which ones you spoiled. Remove the worst.',
+        'Train one model on all 200 and one on the examples that are left. Test each model 200 times.',
+      ],
+      arm: [
+        'Record 60 examples by guiding the real arm yourself. Do 20 of them carelessly.',
+        'Run the same program. Count how many of the 20 careless ones it finds.',
+        'Train both ways again and compare.',
+      ],
+      done: 'the model with fewer but cleaner examples stacks blocks better than the model that saw everything.',
+    },
+    {
+      title: 'Teach the arm with a video of your hand',
+      idea: 'You film your own hand moving a cup. Your program turns that video into movements for the arm, so nobody has to guide the robot.',
+      simulation: [
+        'Film yourself moving a cup 50 times. Put a marker of known size on the table, so the program can work out real distances.',
+        'Use MediaPipe, a free tool, to find your fingers in each picture. Turn their path into a path for the gripper.',
+        'Play each path on the simulated arm. Write down why some fail: too far, too fast, or a bad angle.',
+      ],
+      arm: [
+        'Play the paths that worked on the real arm, slowly and without a cup.',
+        'Add the cup and count how often the arm moves it to the right place.',
+        'Film again with other objects partly hiding your hand, and see how much worse it gets.',
+      ],
+      done: 'the arm moves the cup correctly in at least half of the tries, and you can explain the others. The team above used a camera that measures depth, so expect a normal camera to do worse.',
+    },
+  ]}
+/>
+
+### 4. One real job for one industry
+
+**What you would sell:** a robot that does one job well for one kind of customer. It could pack small orders for online shops, or sort parts for a small factory. You start with an arm you can buy and a free AI model. Your work is the last part: making it reliable at that job, in that place.
+
+**Why it is fourth**
+
+- **A general AI model is not enough for a real job.** Siemens took a well-known free model and taught it to put a bag of accessories into a box. It used [2,535 examples from its own factory](https://arxiv.org/html/2605.27461), and the result still did not meet expectations.
+- **Customers pay for finished work.** Nomagic's robots pick items in warehouses, and its AI now works [for paying customers](https://thenextweb.com/news/nomagic-vla-warehouse-robots-ai-brain). Path Robotics, whose robots weld, [raised $300 million](https://newmarketpitch.com/blogs/news/robotics-software-funding-analysis) in November 2026.
+- **Small jobs leave room for small teams.** The same list shows a company that raised $5 million for robots that inspect the floors of oil storage tanks. Few large companies will fight over that.
+
+**The argument against it:** you need someone who knows the industry from the inside. Popular jobs, such as warehouse picking, already have large rivals. Others want one robot for everything: Theker [raised $85 million](https://techcrunch.com/2026/06/11/theker-just-raised-85m-to-build-the-factory-robot-that-doesnt-specialize-in-anything/) for a factory robot that does not specialise. Choose a job that is too small or too strange for them.
+
+<WhoDoesWhat
+  ai="Writing the code, training the model and trying many settings overnight."
+  people="Choose the job, learn how it is really done, handle the strange cases, and agree with the customer what is good enough."
+  tools="Python, LeRobot, MuJoCo, a free robot model such as π0.5 or SmolVLA, and simple camera checks with OpenCV."
+/>
+
+<Projects
+  projects={[
+    {
+      title: 'Pack a small order',
+      idea: 'A shop sends a list, such as "one soap, two pens". The arm puts those things into a box. It needs several steps in a row, which is where robot AI is still weak.',
+      simulation: [
+        'Put three kinds of objects and an empty box on the table.',
+        'Give the arm a list. It picks the items one at a time.',
+        'After each item, check that it is really in the box. If not, try again.',
+      ],
+      arm: [
+        'Use three light objects that the gripper can hold.',
+        'Let the arm pack 30 orders while you only watch.',
+        'Each time you have to help, write down why. Fix the most common reason and run 30 more.',
+      ],
+      done: 'you know three numbers: how many orders were right, how long each one took, and how often you had to help. A customer will ask for all three.',
+    },
+    {
+      title: 'Sort good parts from bad ones',
+      idea: 'Many factories check small parts by eye. Here the arm looks at each part and puts it in the "good" box or the "bad" box.',
+      simulation: [
+        'Make 100 simulated parts. Give 20 of them a fault, such as a missing hole or the wrong size.',
+        'Use the camera picture to decide if each part is good or bad.',
+        'Let the arm put each part in the right box.',
+      ],
+      arm: [
+        'Use bottle caps or 3D-printed parts, and damage 20 out of 100.',
+        'Run all 100 past the camera and into the boxes.',
+        'Count two mistakes separately: bad parts in the good box, and good parts thrown away.',
+      ],
+      done: 'you have both counts for 100 parts. Then ask someone who runs a factory which mistake costs them more, and improve that one.',
+    },
+  ]}
+/>
+
+### 5. Force control: how hard to press
+
+**What you would sell:** a sense of touch for robots that don't have one. You take an arm that a customer already owns, and one task such as plugging in a cable. You add the software that feels contact and controls how hard the arm pushes.
+
+**Why it is fifth**
+
+- **Most robot AI only decides where to move.** That is enough to pick up a box. It is not enough to plug in a cable, where a millimetre too far breaks something.
+- **The gain is large.** A 2026 model built around force finished [66% of its attempts](https://arxiv.org/html/2603.15169v1) on five contact tasks with a real robot. π0.5, a well-known model without force control, finished 31%.
+- **The tasks AI still fails need touch.** Screwing on a bottle cap, turning a key and opening a zip are all on the list of six easy tasks above that no AI finished. We think touch is a large part of the reason.
+- **Cheap arms can learn to feel.** A method called [FACTR 2](https://arxiv.org/abs/2606.12406) estimates force without a force sensor, after ten minutes of recorded movement.
+
+**The argument against it:** Eka Robotics raised $150 million for this in October 2026, at a value of [$1.45 billion](https://siliconangle.com/2026/10/20/eka-robotics-nets-150m-at-a-1-45b-valuation-for-robot-hands-that-sense-force/). Its industrial customers are still at the pilot stage, and it has not named them. This is also the hardest of the five to show on an SO-101. Choose it if you enjoy physics.
 
 <WhoDoesWhat
   ai="Writing standard controllers and doing the first tuning in simulation."
   people="Decide how the slow AI model and the fast control loop work together, find delays between them, and choose what happens on unexpected contact."
   tools="C++, ros2_control, MuJoCo, and impedance and admittance control, the two standard ways to manage contact."
-  start="Make a simulated arm put a peg in a tight hole using position only. Then add force control. Compare the success rate and the highest force in each."
 />
 
-### 5. Robot data: turning human movements into robot training data
-
-**The job:** write the software that takes a recording of a person doing a task and turns it into movements a robot arm can learn from.
-
-"Robot data" covers several things. Driving a robot by hand gives good examples, but slowly. Synthetic data from a simulator is cheap, and AI is getting good at making it. Recordings of people are the part that is growing fast and still needs hard engineering.
-
-The problem is that a video shows what happened, but not the exact movements. A human hand also has a different shape and reach from a gripper. The quality of this step matters more than the amount of video: in one test reported in November 2026, [10,000 hours recorded with sensor gloves beat 2 million hours of web video](https://read.corematter.com/p/corl-2026-recap).
-
-We put this last because it is changing the fastest.
-
-<WhoDoesWhat
-  ai="Tracking hands in video, labelling the steps of a task, and removing obviously bad recordings."
-  people="Map a human hand to a specific gripper, remove movements the arm can't make, line up the timing of different sensors, and find which examples are missing."
-  tools="Python, MediaPipe (hand tracking), inverse kinematics (working out joint angles from a hand position), and the LeRobot dataset format."
-  start="Film yourself moving a cup 50 times. Track your hand, convert it into movements for a simulated arm, and count how many the arm can really do. Then fix the most common failure."
+<Projects
+  projects={[
+    {
+      title: 'Press gently',
+      idea: 'The SO-101 has no touch sensor. But when something pushes back, a joint can\'t quite reach the position you asked for. You use that small gap to work out how hard the arm is pressing.',
+      simulation: [
+        'Press the simulated arm onto a flat surface. The simulator tells you the true force.',
+        'Write down the gap and the force for many presses. Find the rule that connects them.',
+        'Raise the surface slowly. Make the arm keep the same force.',
+      ],
+      arm: [
+        'Press on a kitchen scale 50 times. Write down the gap and the grams.',
+        'Ask the arm to hold 200 grams.',
+        'Raise the scale by sliding cards under it, one at a time.',
+      ],
+      done: 'the scale stays between 150 and 250 grams while you raise it.',
+      source: { text: 'One builder\'s measurements of this gap on an SO-101', href: 'https://github.com/krishaanth5831/torque-tactile-sensing/blob/main/IDEAS.md' },
+    },
+    {
+      title: 'Put a peg in a hole',
+      idea: 'The hole is never exactly where the arm thinks it is. Pushing harder breaks something. The arm has to feel that it is stuck, move a little and try again.',
+      simulation: [
+        'Put a peg in the gripper, above a hole that is half a millimetre wider. Move the hole one or two millimetres to the side.',
+        'First, just push straight down. Count how often it works.',
+        'Then add the sense of touch. When the arm feels resistance, it lifts a little, moves sideways and tries again.',
+      ],
+      arm: [
+        '3D-print a peg, and a hole that is 2 millimetres wider, because this arm is not very exact.',
+        'Start with the peg already in the gripper, so that you test only the last part.',
+        'Try 30 times by pushing straight down and 30 times with touch.',
+      ],
+      done: 'the version with touch works more often and does not push harder.',
+      source: { text: 'A test-tube study on this arm, where most failures came before the tube reached the rack', href: 'https://github.com/FaithQin/so101-tube-insertion' },
+    },
+  ]}
 />
 
-## What we would not build a career on
+## The five we left out
+
+These areas matter. Some have more customers today than the five above. We left them out because a new team with no customers will find it harder to get work in them.
+
+### 6. Robot security
+
+**Why it matters:** since 11 September 2026, companies that sell connected products in the EU must [report a security hole within 24 hours](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting) of learning that someone is using it in an attack. This [includes robots they have already sold](https://cms.law/en/deu/legal-updates/cyber-resilience-act-new-obligations-for-robot-manufacturers).
+
+**Why it is not in our five:** finding security holes is getting cheaper. VicOne, a security company, says AI helped it find [28 unknown ones in under two days](https://spectrum.ieee.org/zero-day-robotics-vulnerabilities-vicone-security) in robot software tools. A large rival, Exein, [raised $270 million](https://siliconangle.com/2026/09/15/physical-ai-security-startup-exein-raises-270m-at-1-7b-valuation/) in September 2026. And a low-cost arm on a USB cable shows a customer very little about the security of their robots.
+
+**Choose it if** you already work in security. For you it may be better than our fifth pick.
+
+### 7. Connecting robots to a customer's site
+
+**Why it matters:** this means taking robots that other companies built and making them work with a customer's warehouse system, doors and machines. In the survey of 1,000 developers, 27% named software design and integration as the biggest limit on performance, against 16% for hardware.
+
+**Why it is not in our five:** you can't practise it without a customer, because the hard part is their old systems and their exceptions. The easy part is becoming a product. DHL says one platform connects robots [up to 12 times faster](https://www.robotics247.com/article/dhl-supply-chain-accelerates-automation-deployments-with-svt-robotics-softbot-platform) than custom code.
+
+**Choose it if** you know someone who runs a warehouse, a lab or a factory and will let you in. Then it is probably the best choice of all ten.
+
+### 8. Remote help for robots that get stuck
+
+**Why it matters:** when a robot can't finish, a person far away can take over. The recording of that rescue is also good training data. Aktoria Robotics sells both, and [raised $6 million](https://roboticsandautomationnews.com/2026/12/16/aktoria-robotics-6-million-seed-real-world-data/108772/) in December 2026.
+
+**Why it is not in our five:** each robot should need less help as models improve. Nomagic, a warehouse robot company, says its new model [cut calls for human help by about half](https://thenextweb.com/news/nomagic-vla-warehouse-robots-ai-brain). The basic software is also free now. InOrbit [gave away its robot operations software](https://www.robotics247.com/article/inorbit.ai-releases-openrobops-open-source-robot-operations-software), including remote control, and LeRobot [lets a person take over](https://huggingface.co/docs/lerobot/hil_data_collection) from a model.
+
+**Choose it if** you can run a team of operators. This is a service business as much as a software one.
+
+### 9. Building simulated worlds
+
+**Why it matters:** almost every project in this post needs a simulator. Lightwheel, which builds simulated scenes and data, reported [about $100 million in orders](https://roboticsandautomationnews.com/2026/05/19/lightwheel-reports-100-million-in-q1-orders-for-physical-ai-robotics-infrastructure/101698/) in the first three months of 2026.
+
+**Why it is not in our five:** AI is learning to do it. With NVIDIA's free framework you [describe the scene in plain words](https://isaac-sim.github.io/IsaacLab-Arena/release/0.4.0/index.html) and a coding agent builds it.
+
+**Choose it if** you treat it as a skill and sell something else. Knowing whether a simulated world matches the real one is valuable, and that is our first area.
+
+### 10. General robot models
+
+**Why it matters:** this is where most of the attention goes. One tracker counts [$23.6 billion raised by 76 startups](https://newmarketpitch.com/blogs/news/robot-foundation-models-list-deals) since January 2024 to build AI that can run many kinds of robots.
+
+**Why it is not in our five:** the typical funding round there is $100 million. A new team can't pay for the data or the computers.
+
+**Choose it if** you want to join one of these companies. As a startup, use their models and work on what they leave unsolved.
+
+Software that manages a fleet of mobile robots had the same score as general robot models. We left it out because good free versions exist, including the one from InOrbit.
+
+## What we would not build a company or a career on
 
 Some skills are worth learning but are no longer enough by themselves:
 
 - Writing standard ROS 2 code and robot description files.
 - Training a common object detector on a clean dataset.
 - Building simple simulated scenes by hand.
-- Moving code from one framework or version to another. AI often fails at this today, but the result is easy to check on a computer, so we expect it to improve quickly.
+- Moving code from one framework or version to another. AI [often fails at this today](https://arxiv.org/abs/2610.41168), but the result is easy to check on a computer, so we expect it to improve quickly.
 
-You still need to understand these, because you will be checking the AI's work. Just don't make them the only thing you offer.
+You still need to understand these, because you will be checking the AI's work.
 
 ## What to learn first
 
-Across 2,810 US robotics engineering job ads, Python, C++ and Linux come up far more than any robotics tool.
+If you want a job in robotics, employers ask for the basics. Across 2,810 US robotics engineering job ads, [Python, C++ and Linux](https://www.apollotechnical.com/robotics-engineering-report/) come up far more than any robotics tool.
 
 <EmployerSkillsChart />
 
-There is a less comfortable number in the same data. Of 4,878 open engineering roles, only 80 had "new grad" or "entry level" in the title. Some roles with no level in the title may also take beginners, but you should expect to be asked for proof that you can do the work.
+There is a less comfortable number in the same data. Of 4,878 open engineering roles, only 80 had "new grad" or "entry level" in the title. Some roles with no level in the title may also take beginners, but you should expect to be asked for proof that you can do the work. A startup without customers is asked for the same thing.
 
 So build that proof. This is how we would spend the first six months:
 
 1. **Months 1 and 2:** Python, C++, Linux and the basics of ROS 2. Use AI to help, but make sure that you can explain every line.
-2. **Months 3 and 4:** One task in simulation, tested hundreds of times, with the failures written up.
-3. **Months 5 and 6:** The same task on a real arm. If you can't get access to one, go deeper in simulation. Choose one of the five areas and do its first project.
+2. **Months 3 and 4:** choose one of the five areas and build its two projects in simulation.
+3. **Months 5 and 6:** repeat both projects on the real arm. If you are starting a company, show the results to ten possible customers during these months, and ask what they would pay to have fixed.
 
-Publish all of it, including what went wrong. An honest list of failures shows an employer that you tested your work properly.
+Publish all of it, including what went wrong. An honest list of failures shows that you tested your work properly.
 
 ## What would change our mind
 
 This is a forecast, and parts of it could be wrong. We would rethink it if we saw:
 
-- A general robot model finishing more than 90% of its attempts at tasks it was not trained on, in tests run by someone other than its maker.
-- AI finding several faults at once in a real robot, not a simulated one.
-- Safety assessors accepting a robot whose limits were chosen and checked only by AI.
-
-The second one looks closest to us, so failure replay may change first. Safety would change last, because the law will still hold someone responsible, whatever the technology can do.
+- **AI finishing more than 90% of tasks with several steps,** on real robots and in tests run by someone other than its maker. It has already passed 90% on short, easy ones.
+- **AI finding several faults at once in a real robot,** not a simulated one.
+- **Safety assessors accepting a robot** whose limits were chosen and checked only by AI.
+- **A large company giving away a test** that reliably predicts how a robot model will do on a real robot. That would hurt our first choice the most.
 
 ## What comes next
 
-We are taking the five areas one at a time: what the work looks like, which tools to learn, and how to build a first project that an employer will take seriously. The first two are ready:
+We are taking the five areas one at a time. Two detailed guides are ready, one on the failure part of area 1 and one on area 2:
 
-- [How to build a safety guard around an AI robot model](/blogs/robot-safety-guard)
 - [How to replay a robot failure from its logs](/blogs/replay-robot-failures)
+- [How to build a safety guard around an AI robot model](/blogs/robot-safety-guard)
 
 If you are working on one of these problems now, [tell us about it](mailto:info@dodao.com). We would like to include real examples.

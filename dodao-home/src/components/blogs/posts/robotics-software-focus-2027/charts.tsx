@@ -1,7 +1,7 @@
 import { Finding } from '@/components/blogs/charts/ChartCard';
-import CheckMatrix from '@/components/blogs/charts/CheckMatrix';
 import ColumnChart from '@/components/blogs/charts/ColumnChart';
 import RowChart from '@/components/blogs/charts/RowChart';
+import ScoreMatrix from '@/components/blogs/charts/ScoreMatrix';
 
 /** Charts for "What to focus on in robotics software in 2027". Values are as published by each source, read December 2026. */
 
@@ -72,36 +72,29 @@ export function DeveloperJobsChart() {
   );
 }
 
-const robotModels: [string, number][] = [
-  ['InternVLA-A1', 7.2],
-  ['GalaxeaVLA (G0)', 4.4],
-  ['Xiaomi-Robotics-0', 3.9],
-  ['X-VLA', 3.3],
-  ['GR00T-N1.7', 1.7],
-  ['π0', 1.7],
-  ['StarVLA-α', 1.7],
-  ['Spirit v1.5', 0.6],
-  ['DM0', 0],
-];
-
-export function RobotModelSuccessChart() {
+export function RobotStepsChart() {
   return (
     <RowChart
       title={
         <>
-          The best general robot model finished only <Finding>1 attempt in 8</Finding>.
+          AI does well on one-step tasks. With two or three steps, it <Finding>finishes 37% or less</Finding>.
         </>
       }
       legend={[
-        { tone: 'highlight', label: 'Best model', description: 'Share of 180 attempts finished, across 18 tasks on real robot arms' },
-        { tone: 'neutral', label: 'Other models', description: 'Same test' },
+        { tone: 'highlight', label: 'AI, two or three steps', description: 'Share of tasks finished within four minutes on a real robot arm' },
+        { tone: 'neutral', label: 'AI, one step', description: 'Same measure' },
+        { tone: 'strong', label: 'Person', description: 'Driving the same arm by remote control' },
       ]}
       rows={[
-        { label: 'π0.5', value: 12.8, tone: 'highlight', display: '12.8%' },
-        ...robotModels.map(([label, value]) => ({ label, value, tone: 'neutral' as const, display: `${value}%` })),
+        { group: 'One step, such as putting a block in a cup', label: 'Person', value: 96.8, tone: 'strong', display: '96.8%' },
+        { label: 'GPT-6.2 Astra', value: 85.3, tone: 'neutral', display: '85.3%' },
+        { label: 'FLUX-mimic-x', value: 71, tone: 'neutral', display: '71.0%' },
+        { group: 'Two or three steps', label: 'Person', value: 76.9, tone: 'strong', display: '76.9%' },
+        { label: 'GPT-6.2 Astra', value: 29.5, tone: 'highlight', display: '29.5%' },
+        { label: 'FLUX-mimic-x', value: 36.6, tone: 'highlight', display: '36.6%' },
       ]}
-      max={15}
-      source="Source: RoboDojo benchmark, Table 2 (arXiv 2607.04434, July 2026)."
+      max={100}
+      source="Source: PhAIL, Table 3 (arXiv 2612.16633, December 2026), by Positronic Robotics, which sells robot testing. The best general AI and the best robot model of the 12 tested. Only 22 tasks had two or three steps, so those figures are rough."
     />
   );
 }
@@ -129,37 +122,39 @@ export function RobotRepairChart() {
   );
 }
 
-export function SafeFromAutomationChart() {
+export function AreaScoresChart() {
   return (
-    <CheckMatrix
+    <ScoreMatrix
       title={
         <>
-          We think safety guards and failure replay are <Finding>hardest to automate</Finding>.
+          <Finding>Testing robot AI</Finding> comes first. Fifth place is a five-way tie.
         </>
       }
-      legend={{ Yes: 'Clearly true of this work', Partly: 'True of some of it', No: 'Mostly not true' }}
-      checks={['Needs a real robot', 'Someone must answer for it', 'Changes at every site', 'Little public data']}
+      legend={{ 3: 'Strong yes', 2: 'Mostly', 1: 'A little', 0: 'No' }}
+      questions={['Stays with people', 'Customers pay now', 'Room for a small team', 'Provable cheaply']}
       groups={[
         {
-          name: 'The five jobs we would pick',
+          name: 'The five we picked',
           rows: [
-            { label: 'Safety guards', answers: ['Yes', 'Yes', 'Yes', 'Partly'] },
-            { label: 'Failure replay', answers: ['Yes', 'Partly', 'Yes', 'Yes'] },
-            { label: 'Release checks', answers: ['Yes', 'Partly', 'Partly', 'Yes'] },
-            { label: 'Force control', answers: ['Yes', 'No', 'Partly', 'Yes'] },
-            { label: 'Human movement data', answers: ['Yes', 'No', 'Partly', 'Partly'] },
+            { label: '1. Testing and failures', scores: [3, 3, 1, 3] },
+            { label: '2. Safety guards', scores: [3, 1, 2, 3] },
+            { label: '3. Training data', scores: [2, 3, 1, 3] },
+            { label: '4. One real job', scores: [2, 3, 2, 2] },
+            { label: '5. Force control', scores: [2, 1, 2, 2] },
           ],
         },
         {
-          name: 'For comparison',
+          name: 'The five we left out',
           rows: [
-            { label: 'Standard ROS 2 code', answers: ['Partly', 'No', 'No', 'No'] },
-            { label: 'Common object detection', answers: ['No', 'No', 'Partly', 'No'] },
-            { label: 'Simple simulated scenes', answers: ['No', 'No', 'No', 'No'] },
+            { label: '6. Robot security', scores: [2, 2, 2, 1] },
+            { label: '7. Connecting robots to a site', scores: [2, 3, 2, 0] },
+            { label: '8. Remote help', scores: [1, 2, 1, 3] },
+            { label: '9. Simulated worlds', scores: [1, 3, 0, 3] },
+            { label: '10. General robot models', scores: [3, 2, 0, 0] },
           ],
         },
       ]}
-      source="These answers are DoDAO's judgement, not a measurement."
+      source="Scores are DoDAO's judgement, based on the evidence linked in this post, December 2026. Areas with the same total are ordered by the first question, then the last."
     />
   );
 }
