@@ -97,29 +97,6 @@ export function RobotStepsChart() {
   );
 }
 
-export function RobotRepairChart() {
-  return (
-    <RowChart
-      title={
-        <>
-          AI got 49 of 50 faulty robot programs to pass. It <Finding>fully fixed 17</Finding>.
-        </>
-      }
-      legend={[
-        { tone: 'highlight', label: 'Fully fixed', description: 'Both planted faults were removed' },
-        { tone: 'neutral', label: 'Other results', description: 'On the same 50 programs, each with two faults' },
-      ]}
-      rows={[
-        { label: 'Passed the checks', value: 49, tone: 'neutral', display: '49 of 50' },
-        { label: 'Both faults removed', value: 17, tone: 'highlight', display: '17 of 50' },
-        { label: 'Both causes named without seeing the code', value: 10, tone: 'neutral', display: '10 of 50' },
-      ]}
-      max={50}
-      source="Source: RoboDx, results for Claude Opus 5.5 (arXiv 2611.23816, November 2026). Navigation software running in a robot simulator."
-    />
-  );
-}
-
 export function AreaScoresChart() {
   return (
     <ScoreMatrix
@@ -153,41 +130,6 @@ export function AreaScoresChart() {
         },
       ]}
       source="Scores are DoDAO's judgement, based on the evidence linked in this post, December 2026. Areas with the same total are ordered by the first question, then the last."
-    />
-  );
-}
-
-const skills: [string, number][] = [
-  ['Python', 49],
-  ['C++', 36],
-  ['Linux', 19],
-  ['ROS or ROS 2', 9],
-  ['Mapping and localization', 9],
-  ['PyTorch, deep learning', 9],
-  ['MATLAB or Simulink', 7],
-  ['Robot learning', 7],
-  ['Motion planning', 7],
-  ['PLCs, industrial networks', 5],
-  ['Embedded C, real-time', 5],
-  ['GPU programming', 4],
-  ['Named simulators', 3],
-];
-
-export function EmployerSkillsChart() {
-  return (
-    <RowChart
-      title={
-        <>
-          Robot employers ask for <Finding>Python, C++ and Linux</Finding> first.
-        </>
-      }
-      legend={[
-        { tone: 'highlight', label: 'Top three', description: 'Share of 2,810 US robotics engineering job ads that name the skill' },
-        { tone: 'neutral', label: 'Other software skills', description: 'Same measure' },
-      ]}
-      rows={skills.map(([label, value], index) => ({ label, value, tone: index < 3 ? 'highlight' : 'neutral', display: `${value}%` }))}
-      max={50}
-      source="Source: Apollo Technical, Robotics Engineering Report 2026, December 2026 count. Found by keyword; two hardware design skills left out."
     />
   );
 }

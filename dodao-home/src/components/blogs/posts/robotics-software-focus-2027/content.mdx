@@ -1,4 +1,4 @@
-import { AreaScoresChart, EmployerSkillsChart, RobotCodeChart, RobotInstallationsChart, RobotRepairChart, RobotStepsChart } from './charts';
+import { AreaScoresChart, RobotCodeChart, RobotInstallationsChart, RobotStepsChart } from './charts';
 
 <KeyPoints>
 
@@ -43,23 +43,15 @@ So don't build a career or a startup on writing simple robot code. Work on the p
 
 ## Robots got better this year, but not reliable
 
-Robot AI improved quickly in 2026. In November, a general AI model writing its own robot code scored [97% on six short tasks](https://robocurve.org/blog/codex-vs-inspect-robots/) with real robot arms. The testers had picked those six as the easiest in a larger set.
+Robots can now do short, easy tasks well. In November, a general AI model scored [97% on six short tasks](https://robocurve.org/blog/codex-vs-inspect-robots/) with real robot arms. But then the same testers chose [six other tasks that people find easy](https://robocurve.org/blog/six-easy-tasks/), such as opening a padlock with its key. A person driving the arms finished all six. Two of the best AI models tried 36 times each and finished none.
 
-Later that month, the same testers chose [six other tasks that people find easy](https://robocurve.org/blog/six-easy-tasks/), such as opening a padlock with its key or putting a letter in an envelope. A person driving the robot arms finished all six. Two of the best AI models tried 36 times each and finished none.
-
-Tasks with more than one step are hard as well. A December study ran twelve AI systems and human operators on the [same robot arm, with everyday table tasks](https://arxiv.org/abs/2612.16633).
+Longer tasks are also a problem. A step is one action, such as putting a marker in a cup. "Move the cup to the right, then put the marker in it" has two steps. A December study tested twelve AI systems on [tasks like these with a real robot arm](https://arxiv.org/abs/2612.16633).
 
 <RobotStepsChart />
 
-A task with two or three steps is still tiny compared with a real job. If each step works 85% of the time, a job with ten steps finishes only about one time in five.
+Small mistakes add up. If a robot gets each step right 85% of the time, it finishes a job with ten steps only about one time in five. A real job, such as packing an order, can easily have ten steps.
 
-AI has a similar problem when it repairs robot code. In [a study of faulty robot software](https://arxiv.org/abs/2611.23816), an AI model was given 50 programs with two planted faults each. It got 49 of them to pass the checks, but in 32 of those at least one fault was still inside.
-
-<RobotRepairChart />
-
-People who build and fund robots see the same gap. Cathay Innovation, an investment firm, [asked 135 investors, founders, operators and academics](https://cathayinnovation.com/cathay-innovation-robotics-physical-ai-2026-sentiment-survey/) what holds robots back. Handling rare situations came first, at 68%. Reliability came second, at 66%. The firm says its sample does not represent the whole industry, but the answer fits the test results.
-
-So the scarce skill is finding out whether the robot really works, and why it doesn't.
+So a good demo does not mean that a robot is ready for work. Somebody has to test it, keep it safe, give it better examples, make one whole job work, and teach it how hard to press. Those are the five areas we pick in this post.
 
 ## How we chose: ten areas, four questions
 
@@ -122,7 +114,7 @@ You can also help with the step after the test, which is a safe update. The new 
 
 **Why AI won't take it over soon**
 
-- **AI needs help to find a cause.** In the study of faulty software above, four AI models had to name the cause from measurements alone. The best was right in 38 of 94 cases. When they could see what a simulator shows for each possible fault, they were right almost every time. Somebody has to build that simulator and check it against the real robot.
+- **AI needs help to find a cause.** In [a study of faulty robot software](https://arxiv.org/abs/2611.23816), four AI models had to name the cause from measurements alone. The best was right in 38 of 94 cases. When they could see what a simulator shows for each possible fault, they were right almost every time. Somebody has to build that simulator and check it against the real robot.
 - **A person decides what counts as good.** Is a box with a small dent a success? One customer says yes and another says no. Somebody has to agree on this with the customer, and answer for the result.
 
 **Real projects that need it**
@@ -160,7 +152,7 @@ Read the full guide: [how to test robot AI and find out why it failed](/blogs/te
 - **Agility Robotics** makes Digit, a humanoid robot that has worked at sites run by GXO and Toyota. Its next version, Digit 5, is meant to work near people without a cage. [A separate safety controller](https://www.robotics247.com/article/agility-robotics-debuts-digit-5-humanoid-robot-for-cooperatively-safe-work-at-scale) is there to make it react when a person comes too close. Agility reports more than $300 million in orders, but says the robot is [still in development](https://www.manufacturingdive.com/news/agility-debuts-safe-humanoid-digit-5-fanuc-universal-robot/830880/).
 - **BMW** used a humanoid robot from Figure for ten months at its factory in Spartanburg, in the US. It placed metal parts for welding, in ten-hour shifts. BMW says it was essential to [involve its workplace safety team](https://www.press.bmwgroup.com/global/article/detail/T0455864EN/bmw-group-to-deploy-humanoid-robots-in-production-in-germany-) from the first tests.
 
-**The argument against it:** buyers are not proven yet. SafeWorld, a safety testing startup with $12.2 million, still describes [early pilots](https://roboticsandautomationnews.com/2026/10/05/safeworld-emerges-from-stealth-with-12-2-million-to-develop-robot-safety-simulation-technology/105530/). In the Cathay survey, safety and regulation came last among the barriers, at 40%. You will also need a qualified safety assessor to work with, because your guard is not a certified safety system.
+**The argument against it:** buyers are not proven yet. SafeWorld, a safety testing startup with $12.2 million, still describes [early pilots](https://roboticsandautomationnews.com/2026/10/05/safeworld-emerges-from-stealth-with-12-2-million-to-develop-robot-safety-simulation-technology/105530/). When the investment firm Cathay Innovation [asked 135 investors, founders, operators and academics](https://cathayinnovation.com/cathay-innovation-robotics-physical-ai-2026-sentiment-survey/) what holds robots back, safety and regulation came last, at 40%. You will also need a qualified safety assessor to work with, because your guard is not a certified safety system.
 
 <WhoDoesWhat
   ai="Writing the collision checks, the unit tests and the first draft of the safety documents."
@@ -317,28 +309,6 @@ Some skills are worth learning but are no longer enough by themselves:
 - Moving code from one framework or version to another. AI [often fails at this today](https://arxiv.org/abs/2610.41168), but the result is easy to check on a computer, so we expect it to improve quickly.
 
 You still need to understand these, because you will be checking the AI's work.
-
-## What to learn first
-
-If you want a job in robotics, employers ask for the basics. Across 2,810 US robotics engineering job ads, [Python, C++ and Linux](https://www.apollotechnical.com/robotics-engineering-report/) come up far more than any robotics tool.
-
-<EmployerSkillsChart />
-
-There is a less comfortable number in the same data. Of 4,878 open engineering roles, only 80 had "new grad" or "entry level" in the title. Some roles with no level in the title may also take beginners, but you should expect to be asked for proof that you can do the work. A startup without customers is asked for the same thing.
-
-So build that proof. This is how we would spend the first six months:
-
-1. **Months 1 and 2:** Python, C++, Linux and the basics of ROS 2. Use AI to help, but make sure that you can explain every line.
-2. **Months 3 and 4:** choose one of the five areas, open its guide, and build the two projects in simulation.
-3. **Months 5 and 6:** repeat both projects on a real low-cost arm. If you are starting a company, show the results to ten possible customers during these months, and ask what they would pay to have fixed.
-
-Publish all of it, including what went wrong. An honest list of failures shows that you tested your work properly.
-
-**For the simulation,** you need a laptop, Python and [MuJoCo](https://mujoco.org/), a free simulator.
-
-**For the real arm,** we suggest the [SO-101](https://github.com/TheRobotStudio/SO-ARM100), an open design that you can build or buy. The parts for one arm cost about $122, or $230 with a second arm that you move by hand to control the first. You also need the 3D-printed pieces and one or two USB cameras. Training a small AI model for it takes [one or two hours](https://huggingface.co/docs/lerobot/hardware_guide) on a rented graphics card.
-
-It is a light arm for learning, and it falls when you cut the power. Results on it won't carry over to a factory robot, but the method will.
 
 ## What would change our mind
 
