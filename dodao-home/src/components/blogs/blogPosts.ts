@@ -23,12 +23,12 @@ export const blogPosts: BlogPost[] = [
     slug: 'test-robot-ai',
     title: 'How to test robot AI and find out why it failed',
     summary:
-      "A new version of a robot's AI scores higher than the old one. Is it really better, or was it lucky? A short guide in simple English: what this work is, what you could sell, the tools to learn, and two projects to build.",
+      'A team has trained a new version of the AI that controls its robot. Should it replace the old one? Five problems that lead to the wrong answer, how to fix and check each one, a service you could sell, and two complete projects with an arm that pulls a broken drive out of a rack.',
     topic: 'Testing robot AI',
     date: '2026-12-29',
     keyFigure: {
-      value: '6 vs 5',
-      label: 'successes in 20 tries each, when a builder tested two versions of an AI on a real arm. It was too close to say which one is better.',
+      value: '2 cm',
+      label: 'is how far a camera moved in one test on a real arm. The AI was the same, but its success at folding a towel fell from 100% to 40%.',
     },
   },
   {
