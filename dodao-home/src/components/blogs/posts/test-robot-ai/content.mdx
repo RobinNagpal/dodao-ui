@@ -91,9 +91,10 @@ Then do the same for each group of cases, such as bottom slots or bright light.
 **How to fix it**
 
 - **Run most cases in a simulator,** and a smaller number on the real arm.
+- **Count fixed and broken cases,** as in problem 2. This usually needs fewer tries than comparing two totals.
 - **Stop early, but by a rule.** Every look at the score gives luck another chance to fool you. With four looks and the line at 5 in 100, you find a false winner about 9 times in 100.
 
-A simple rule: look only after 50, 100, 150 and 200 cases, and move the line to 2 in 100. Your total risk then stays under 5 in 100.
+A simple rule: look only after 50, 100, 150 and 200 cases, and move the line to 2 in 100. Your total risk then stays under 5 in 100. If one version is much better or much worse, you often finish after 50 or 100 cases. A method called [STEP](https://arxiv.org/html/2503.10966v4) goes further, and lets you look after every try.
 
 **How to check the fix.** Write this rule down before the first try. If you changed it during the test, start again.
 
@@ -116,6 +117,8 @@ A simple rule: look only after 50, 100, 150 and 200 cases, and move the line to 
 
 If the best copy also does well on the test data, keep it. If not, don't, even if its training error is very low. Its validation score doesn't count, because the best of twenty is always partly lucky.
 
+**Check the simulator too.** In the large study above, one AI finished 0.6% of its tasks in a simulator and 52% on the real robot. That AI needs time to think, and the simulator didn't wait for it. When the simulator waited, the score went up to 49%. So a bad score can also come from the simulator, and not from the AI.
+
 **How to check the fix.** Run your best two copies on the real arm, 40 cases each. If the other one wins, find out why before you trust the simulator.
 
 ## Problem 5: You see the failure, but not the cause
@@ -124,7 +127,7 @@ If the best copy also does well on the test data, keep it. If not, don't, even i
 
 **Why it happens.** The camera may have moved, a joint may be a little off, the gripper may be weak, or the drive may be stuck. It all looks the same, and more training examples solve none of it.
 
-Asking an AI model isn't enough yet. In [one study](https://arxiv.org/html/2611.23816) of robots with two faults at once, the best model named both in only 10 of 50 cases.
+Asking an AI model isn't enough yet. In [one study](https://arxiv.org/html/2611.23816) of robots with two faults at once, the best model named both in only 10 of 50 cases. A simple program that could look up what the simulator shows for every possible cause named both in 47 of 50.
 
 **How to fix it.** First make the same failure happen again. Then find the cause:
 
@@ -273,7 +276,7 @@ The robot has done its move, but the red drive is still in the rack. You build a
   ]}
 />
 
-Three degrees moves the gripper by about 1 cm, which is enough to miss the tab.
+Three degrees sounds small. But on this arm it moves the gripper by about 1 cm, and that is enough to miss the tab. The light problem is real as well. [One report on data centre robots](https://startupfortune.com/meta-is-testing-robots-to-take-over-data-center-grunt-work/) mentions a camera that can't tell green lights from red ones.
 
 **Step 2: Record the right things.** Save these 30 times a second, with the same clock: both camera pictures, where each joint was told to go and where it went, and how hard each motor works. Also save where the rack and the drives stood at the start.
 
@@ -292,6 +295,8 @@ Three degrees moves the gripper by about 1 cm, which is enough to miss the tab.
   ]}
 />
 
+The second and third questions separate two causes that look the same from outside. If the camera moved, everything in the picture is shifted. If the elbow is off, the rack is in the right place, and only the arm is shifted.
+
 If all answers are yes, or the copy test below doesn't match, the program says "I don't know". Then step 6 starts.
 
 **Step 5: Prove it with the copy test and the repair test.** Here is one run:
@@ -302,15 +307,15 @@ If all answers are yes, or the copy test below doesn't match, the program says "
 4. **Repair test:** it corrects only the elbow on the robot that failed. Now the drive comes out.
 5. It writes the report: "The elbow is off by 3 degrees. Calibrate the arm. You don't need new training examples."
 
-That last sentence is what a customer pays for. If the repair test still fails, there is a second cause, so ask the five questions again.
+That last sentence is what a customer pays for, because it saves them from recording examples that would not have helped. If the repair test still fails, there is a second cause, so ask the five questions again.
 
 **Step 6: Find the causes that are not on your list.** This is the most valuable step, because real robots fail in ways that nobody planned for. When the program says "I don't know":
 
 1. It puts the failed run next to a good run of the same slot, and finds **the first moment when the two differ.**
 2. You look at that moment. For example, the arm stopped before the tab, and its motors worked harder. The picture shows a cable in the way.
-3. You hang a cable in the simulator too, and do both tests.
-4. You add the cause to the list, with its clue and its fix: tie the cables to the side.
-5. You save the failure as a new case for Project 1.
+3. You hang a cable in front of the tab in the simulator too, and do the copy test and the repair test.
+4. You add the cause to the list, with its clue and its fix: tie the cables to the side of the rack.
+5. You save the failure as a new case for the release check in Project 1.
 
 So the list grows with every failure. Next time, the program names this cause at once, and a version that fails this case doesn't ship.
 
