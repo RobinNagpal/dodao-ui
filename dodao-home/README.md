@@ -32,6 +32,7 @@ src/
     robotics-page/use-cases/        Use case pages, cards and their content (useCases.ts)
     blogs/                          Blog pages, chart components, and one folder per post in posts/
   images/                           Images imported in code (bundled by Next)
+    blogs/                          Pictures used in blog posts
     DAO/                            Partner / client logos (TrustedBy)
     DoDAOHomePage/                  Product preview GIFs (home page and product pages)
   utils/siteConfig.ts               Site URL, title and description
@@ -47,7 +48,7 @@ public/                             Files served as-is at their path (e.g. /bran
 
 ## Adding a blog post
 
-1. Write `src/components/blogs/posts/<slug>/content.mdx`. Use `##` for sections (they fill the "In this post" menu) and `###` below them. `<KeyPoints>`, `<WhoDoesWhat>`, `<StepFlow>`, `<DataTable>` and `<Clip>` work without an import.
+1. Write `src/components/blogs/posts/<slug>/content.mdx`. Use `##` for sections (they fill the "In this post" menu) and `###` below them. `<KeyPoints>`, `<WhoDoesWhat>`, `<StepFlow>`, `<DataTable>`, `<Clip>` and `<Picture>` work without an import (import the image itself from `src/images/blogs/`).
 2. Put its charts in `charts.tsx` next to it, built from `src/components/blogs/charts/` (`ColumnChart`, `RowChart`, `ScoreMatrix`). Every chart names its source. Posts are general: use published research with a link, not results from our own simulations or projects. A post about one area names the libraries, frameworks and ideas that matter most in it, with a link and a line on what each is for.
 3. Add its details to `blogPosts.ts` and its content to `postContent.ts`. The index, the homepage section and the sitemap pick it up.
 

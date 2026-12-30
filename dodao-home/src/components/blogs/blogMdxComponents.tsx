@@ -1,6 +1,7 @@
 import LoopingVideo from '@/components/home/DoDAOHome/components/LoopingVideo';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { MDXComponents } from 'mdx/types';
+import Image, { StaticImageData } from 'next/image';
 import { ReactNode } from 'react';
 import { headingId } from './postOutline';
 
@@ -96,6 +97,16 @@ function Clip({ src, poster, label, children }: { src: string; poster: string; l
   );
 }
 
+/** A still picture the text refers to, with what it shows underneath. */
+function Picture({ image, alt, children }: { image: StaticImageData; alt: string; children: ReactNode }) {
+  return (
+    <figure className="my-10">
+      <Image src={image} alt={alt} className="block h-auto w-full" />
+      <figcaption className="mt-3 text-sm leading-6 text-muted [&>p]:my-0 [&>p]:text-sm [&>p]:leading-6 [&>p]:text-muted">{children}</figcaption>
+    </figure>
+  );
+}
+
 /** How MDX is drawn inside a blog post, plus the extra blocks a post can use without importing them. */
 export const blogMdxComponents: MDXComponents = {
   h2: ({ children }) => (
@@ -132,4 +143,5 @@ export const blogMdxComponents: MDXComponents = {
   StepFlow,
   DataTable,
   Clip,
+  Picture,
 };

@@ -23,19 +23,19 @@ export const blogPosts: BlogPost[] = [
     slug: 'test-robot-ai',
     title: 'How to test robot AI and find out why it failed',
     summary:
-      "A new version of a robot's AI scores higher than the old one. Is it really better, or was it lucky? A short guide in simple English: what this work is, what you could sell, the tools to learn, and two projects to build.",
+      'A team has trained a new version of the AI that controls its robot. Should it replace the old one? Five problems that lead to the wrong answer, how to fix and check each one, a service you could sell, and two complete projects with an arm that pulls a broken drive out of a rack.',
     topic: 'Testing robot AI',
     date: '2026-12-29',
     keyFigure: {
-      value: '6 vs 5',
-      label: 'successes in 20 tries each, when a builder tested two versions of an AI on a real arm. It was too close to say which one is better.',
+      value: '2 cm',
+      label: 'is how far a camera moved in one test on a real arm. The AI was the same, but its success at folding a towel fell from 100% to 40%.',
     },
   },
   {
     slug: 'robot-training-data',
     title: 'How to clean training data for robots',
     summary:
-      'Robots learn by copying recorded examples, including the bad ones. A short guide in simple English: how to find the bad examples, how to use video of people, what you could sell, and two projects to build.',
+      'Robots learn by copying recorded examples, including the bad ones. Should you delete those, repair them, or record more? Five problems with training data, how to fix and check each one, a service you could sell, and two complete projects with an arm that lays a cable into clips.',
     topic: 'Robot training data',
     date: '2026-12-29',
     keyFigure: {
@@ -71,7 +71,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robot-safety-guard',
     title: 'How to build a safety guard around an AI robot model',
     summary:
-      "A guard is the code that checks every movement a robot's AI asks for before the motors get it. A short guide in simple English: how it works, how it fails, what you could sell, and two projects to build.",
+      "A guard is the code that checks every movement a robot's AI asks for before the motors get it. Can you leave it switched on? Five problems with guards, how to fix and check each one, a service you could sell, and two complete projects with an arm that empties a 3D printer.",
     topic: 'Robot safety',
     date: '2026-12-28',
     keyFigure: { value: '91%', label: 'of attempts without a collision once a guard was added, up from 23%, in a study published in 2026' },

@@ -1,228 +1,334 @@
+import workspace from '@/images/blogs/drive-rack-workspace.webp';
+import { SmallChangeChart } from './charts';
+
 <KeyPoints>
 
-- This guide is about one part of a robot: the AI that looks at the camera and decides how to move. The question is whether a new version of it is better than the old one.
-- Running the tests is the easy part. Choosing the right cases, and knowing what the results mean, is the real work.
-- One average score can hide a serious problem. A version can be better overall and much worse in low light.
+- A team has trained a new version of the AI that controls its robot. It scores higher than the old one. Should it go to the customers?
+- A higher score is not enough to say yes. This guide shows five problems that lead to the wrong answer, and how to fix and check each one.
+- It ends with one service you could sell, and two complete projects on an SO-101 arm that pulls a broken hard drive out of a rack.
 
 </KeyPoints>
 
-This is the guide to area 1 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027). It explains what the work is, what you could sell, which tools to learn, and how to build the two projects.
+This is the guide to area 1 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027).
 
-## What we are testing
+## The job we use as an example
 
-Think of a robot arm in a kitchen that puts glasses into a rack. Its AI model looks at the camera picture and decides how the arm should move. That model is what we test here.
+A data centre has thousands of hard drives. When one fails, its small light turns red. Today a person pulls that drive out and puts in a new one.
 
-We are not testing the whole robot. Other parts of the system stop the arm near a person, or notice a dropped glass and try again. They matter too, but they are separate work.
+Robots are starting to learn this. At EPFL, a Swiss university, a team is building [a robot that replaces a failing drive](https://ecocloud.epfl.ch/2026/11/25/a-mechanical-helping-hand-for-data-centers/). It is still a prototype.
 
-Now the team trains the model on more examples, and there is a new version. Should it replace the old one? A robot's AI doesn't succeed every time, so one good demo doesn't answer that. You have to find out how often each version works.
+Imagine that you make such a robot. You test two versions of its AI on the same 200 cases:
 
-<StepFlow
-  steps={[
-    { title: 'Test', text: 'Both versions do the same job many times' },
-    { title: 'Compare', text: 'Is the new one better, and where?' },
-    { title: 'Find the cause', text: 'Why did the failed tries fail?' },
-    { title: 'Decide', text: 'Use it, fix it, or keep the old one' },
-  ]}
-/>
+- **The old version** pulls out the right drive in 156 cases.
+- **The new version** does it in 172 cases.
 
-Making a few hundred test cases and running them is not hard, and AI can write most of that code. The hard part is answering five questions.
+The team wants to send the new version to every customer tonight. Should they? These two numbers can't tell you. Here are five reasons.
 
-## Question 1: Which cases do you test?
+## Problem 1: The score changed, but not because of the AI
 
-If every glass stands in the middle of the table in good light, a weak model will also get a high score. The cases have to include what makes the job difficult.
+**What you see.** The old version scored 78% last week. The new version scores 86% today. It looks better.
 
-For our kitchen robot, 200 cases could look like this:
+**Why it happens.** Something around the robot changed too, and that can move the score without any help from the AI:
 
-<DataTable
-  columns={['Group', 'Cases', 'Example']}
-  rows={[
-    ['Normal', '100', 'One glass, clear table, good light'],
-    ['Difficult positions', '40', 'Near the edge, or touching another glass'],
-    ['Low light', '40', 'Evening light, or a strong shadow'],
-    ['Old failures', '20', 'Cases where an earlier version failed'],
-  ]}
-/>
+- **In the real workspace:** the camera was bumped, the light is different, or the rack stands in another place.
+- **In the simulator:** somebody changed the friction or the start position.
 
-Both versions must get exactly the same 200 cases. The last group grows over time. Each time the robot fails at a customer, that situation becomes a new case.
+One team tested this on a real SO-101, a low-cost robot arm. They changed one small thing at a time, and always used the same AI:
 
-## Question 2: What counts as a success?
+<SmallChangeChart />
 
-"The glass is in the rack" sounds clear. But what if it took three minutes? What if the arm pushed another glass over? Write the rule down before the first try. For example: the glass stands in the rack within 30 seconds, and nothing else was moved.
+Even without an accident, two setups are never quite the same. In [a large study with real robots](https://arxiv.org/html/2612.16633v1), this alone was worth about 18 points up or down, for a robot that succeeds half of the time. Our gap is only 8.
 
-Also write down how far each try got. One builder tested an SO-101 arm that had to [put a test tube into a rack](https://github.com/FaithQin/so101-tube-insertion). 29 of the 40 tries failed, and this is where:
+**How to fix it**
+
+1. **Test the new version in exactly the same environment as the old one.** Test both on the same day, and never compare today's score with last week's.
+2. **If you change the workspace or the simulator, test the old version again too.** It's fine to improve them, for example with a better lamp. But if the old version gets better as well, the lamp made the difference, not the new AI.
+3. For each case, let a coin decide which version goes first. The person who marks the result must not know which one is running.
+4. Before each test, lay a camera picture from the first day over the live one. If they don't match, move the camera back.
+
+**How to check the fix.** Test the old version against itself a few times. If your test keeps finding a winner, the test is broken.
+
+## Problem 2: It fixed some cases and broke others
+
+**What you see.** 172 is more than 156, so 16 more drives come out. But the total hides what happened in each case. Here are two ways to get from 156 to 172:
 
 <DataTable
-  columns={['What happened', 'Tries']}
+  columns={['200 cases', 'Story A', 'Story B']}
   rows={[
-    ['Never got hold of the tube', '18'],
-    ['Lost the tube on the way', '6'],
-    ['Got stuck at the rack', '2'],
-    ['Other or unclear', '3'],
+    ['The old version works in', '156', '156'],
+    ['The new version breaks some of these', '− 4', '− 24'],
+    ['So these still work', '152', '132'],
+    ['It fixes some that failed before', '+ 20', '+ 40'],
+    ['The new version works in', '172', '172'],
   ]}
 />
 
-The score alone says "it fails a lot". The table says what to work on: picking up the tube. Better aim at the rack would hardly change the result.
+Read each column from top to bottom. In story B, 24 cases that used to work now fail. One of those may be your biggest customer.
 
-## Question 3: Is the difference real?
+**Why it happens.** Teams add training examples for one situation, such as the top of the rack. The AI gets better there, and can get worse at the bottom.
 
-That builder was comparing two versions, with 20 tries each. One succeeded 6 times and the other 5 times. Their honest answer was that the test can't tell which one is better, because a difference this small can easily be luck.
+**How to fix it.** Don't compare totals. Go through the cases one by one, and count only those that were fixed or broken.
 
-More tries make the answer clearer. [A December 2026 study](https://arxiv.org/abs/2612.16633) tested many robot AIs on the same real arm. For each one it gave the range where the true score probably lies.
+**Then ask: could this be luck?** Imagine that both versions are equally good. Then each fixed or broken case is like a coin toss: heads is "fixed" and tails is "broken".
+
+- **Story A** is 24 tosses with 20 heads. A fair coin gives a result this uneven only about 2 times in 1,000. So the new version is really better.
+- **Story B** is 64 tosses with 40 heads. A fair coin does this about 6 times in 100. That is too often, so you can't tell yet.
+
+Most people draw the line at 5 times in 100. If luck does it more often, run more cases before you decide. This is called McNemar's test, and [a free Python library](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html) does the maths for you.
+
+Then do the same for each group of cases, such as bottom slots or bright light.
+
+**Some failures must never happen.** For example, pulling out a healthy drive can lose a customer's data. One such failure is enough to stop the release, even if the total is higher.
+
+**How to check the fix.** Take a version that you damaged on purpose. Your test has to block it.
+
+## Problem 3: A good test takes too long
+
+**What you see.** To save time, the team tests each version only 20 times. The new version pulls out the drive 17 times, and the old one 15 times. So the team ships the new one. But a gap of two can easily be luck.
+
+**Why it happens.** Real tests are slow. To tell a 90% robot from a 95% robot, you need [about 432 tries for each version](https://arxiv.org/html/2612.30665). At 94 seconds for each try, as in the large study above, that is 23 hours of robot time for both.
+
+**How to fix it**
+
+- **Run most cases in a simulator,** and a smaller number on the real arm.
+- **Count fixed and broken cases,** as in problem 2. This usually needs fewer tries than comparing two totals.
+- **Stop early, but by a rule.** Every look at the score gives luck another chance to fool you. With four looks and the line at 5 in 100, you find a false winner about 9 times in 100.
+
+A simple rule: look only after 50, 100, 150 and 200 cases, and move the line to 2 in 100. Your total risk then stays under 5 in 100. If one version is much better or much worse, you often finish after 50 or 100 cases. A method called [STEP](https://arxiv.org/html/2503.10966v4) goes further, and lets you look after every try.
+
+**How to check the fix.** Write this rule down before the first try. If you changed it during the test, start again.
+
+## Problem 4: Training gives you twenty versions, not one
+
+**What you see.** Training saves a copy of the AI every few thousand steps. The team takes the last one, or the one with the lowest training error.
+
+**Why it happens.** Training error only tells you how well the AI copies the examples it learned from. A copy can be very good at those, and still fail when the rack stands a little differently. This is called overfitting.
+
+**How to fix it.** Keep three groups of data, and never mix them:
 
 <DataTable
-  columns={['Robot AI', 'Tries', 'Score', 'True score is probably']}
+  columns={['Group', 'What is in it', 'What it is for']}
   rows={[
-    ['GPT-6.2 Astra', '100', '81%', '74% to 88%'],
-    ['FLUX-mimic-x', '200', '68%', '63% to 74%'],
-    ['Cosmos3 Nano', '504', '65%', '61% to 68%'],
+    ['Training data', 'The recorded examples', 'The AI learns from them'],
+    ['Validation data', '50 cases in the simulator that the AI never saw', 'You run every saved copy on them, and pick the best one'],
+    ['Test data', '200 other cases, not used for picking', 'You decide whether to keep that copy'],
   ]}
 />
 
-FLUX-mimic-x scored higher than Cosmos3 Nano, but their ranges overlap, so it may not really be better. GPT-6.2 Astra is above both, so it is a clear winner.
+If the best copy also does well on the test data, keep it. If not, don't, even if its training error is very low. Its validation score doesn't count, because the best of twenty is always partly lucky.
 
-This short function does a simple version of the same check:
+**Check the simulator too.** In the large study above, one AI finished 0.6% of its tasks in a simulator and 52% on the real robot. That AI needs time to think, and the simulator didn't wait for it. When the simulator waited, the score went up to 49%. So a bad score can also come from the simulator, and not from the AI.
 
-```python
-import math
+**How to check the fix.** Run your best two copies on the real arm, 40 cases each. If the other one wins, find out why before you trust the simulator.
 
-def compare(old_wins, new_wins, tries):
-    average = (old_wins + new_wins) / (2 * tries)
-    luck = math.sqrt(2 * average * (1 - average) / tries)
-    difference = (new_wins - old_wins) / tries
-    if abs(difference) <= 1.96 * luck:
-        return "can't tell"
-    return "better" if difference > 0 else "worse"
-```
+## Problem 5: You see the failure, but not the cause
 
-Small improvements need many tries. To notice a change from 70% to 80% most of the time, you need about 290 tries for each version.
+**What you see.** At a customer, the robot closes its gripper, but the red drive stays in the rack. The team trains with 200 more examples. The robot still fails.
 
-## Question 4: Can you trust the simulator?
+**Why it happens.** The camera may have moved, a joint may be a little off, the gripper may be weak, or the drive may be stuck. It all looks the same, and more training examples solve none of it.
 
-Hundreds of tries on a real arm take days, so most teams run them in a simulator. But the simulator can be badly wrong.
+Asking an AI model isn't enough yet. In [one study](https://arxiv.org/html/2611.23816) of robots with two faults at once, the best model named both in only 10 of 50 cases. A simple program that could look up what the simulator shows for every possible cause named both in 47 of 50.
 
-In the same December study, one AI model came last in a simulator, with a score of 0.6%. On the real robot it finished 52% of the tasks. The reason was simple. That model needs time to think, and the simulator stopped each try after 30 seconds. The real test allowed four minutes. When the simulator's clock waited for the model, its score went up to 49%.
+**How to fix it.** First make the same failure happen again. Then find the cause:
 
-How you build the simulated scene matters too. [Another team](https://arxiv.org/abs/2610.00731) built the same robot table twice in a simulator. With standard settings, the scores were wrong by 17.5 points on average. With objects of the right size and more careful physics, they were wrong by only 7 points.
+1. **Rebuild the failure in the simulator.** Take the recording from the real robot. Use the same AI version, slot, rack position and light, and run it a few times.
+2. **Does it fail there too?** Then the cause is in something you copied: the AI or the scene. If not, the real robot has a problem that your simulator doesn't have, such as a weak gripper.
+3. **The copy test:** switch on one possible cause at a time. Which one makes the simulator fail in the same way, at the same moment?
+4. **The repair test:** correct only this one thing on the robot that failed. Does it work now? If not, there is probably a second cause.
+5. **Save the failure as a new case.** Every new version has to pass it before it ships.
 
-So test a few versions both ways: many tries in the simulator, and a smaller number on the real arm. If both put the versions in the same order, you can start to trust the simulator for that job.
+**How to check the fix.** Break something on purpose, and let a colleague find it this way, as in Project 2.
 
-## Question 5: Why did it fail?
+## So, do we ship it?
 
-First, sort the failures into groups. Siemens did this when it taught a robot to [put bags of accessories into boxes](https://arxiv.org/html/2605.27461). In 65% of the failed tries, parts of the bag were left lying on top of the product. In 23%, the robot had grabbed more than one bag. Now the team knows which problem to fix first.
+Say yes only when all four are true:
 
-Then find the cause of the biggest group. Make a list of possible causes, and try each one in the simulator until the robot fails in the same way.
+1. It fixed clearly more cases than it broke.
+2. No group of cases got clearly worse.
+3. Nothing on the "must never happen" list happened.
+4. The real arm agrees with the simulator.
 
-AI can help here, but it needs the simulator too. In [one study](https://arxiv.org/abs/2611.23816), the best AI model named the right cause in 38 of 94 cases from measurements alone. When the models could also see the simulator's result for each possible cause, they were right in at least 89.
-
-## What the final report looks like
-
-This is what you give to the team. It shows how many cases each version got right. The numbers are made up, to show the idea.
-
-<DataTable
-  columns={['Group', 'Cases', 'Old', 'New', 'Result']}
-  rows={[
-    ['Normal', '100', '92', '96', 'Can\'t tell'],
-    ['Difficult positions', '40', '26', '38', 'Better'],
-    ['Low light', '40', '30', '19', 'Worse'],
-    ['Old failures', '20', '8', '19', 'Better'],
-    ['All cases', '200', '156', '172', 'Better'],
-  ]}
-/>
-
-In total, the new version went from 78% to 86%. If you only look at that, you would use it everywhere. The low light row shows why that is a mistake. There, the new version fails more than half of the time.
-
-A good report ends with clear advice, such as: "Use the new version in kitchens with good light. Don't use it for evening work yet. Add examples in low light, train again, and repeat this test."
-
-Even then, start with one or two robots, and keep the old version ready.
+If you can't tell, run more cases. Even after a yes, start with one or two robots, and keep the old version ready.
 
 ## What you could sell
 
-These are our suggestions for a small team. You don't need all five.
+We would sell one thing: **a release check for one robot job.**
 
 <DataTable
-  columns={['Service', 'Who would pay', 'Why they need it']}
+  columns={['', 'What it means']}
   rows={[
-    ['A release check: is the new version better?', 'Companies that train their own robot AI', 'They face this question with every new version'],
-    ['Failure reports: what went wrong, and how to stop it', 'Companies with robots already working at customers', 'Every failure costs them time and trust'],
-    ['A set of hard tests for one job, such as packing', 'Companies that build robots for that job', 'Good tests take months to collect'],
-    ['A simulator check: does it match the real robot?', 'Teams that already test in simulation', 'A wrong simulator gives them wrong decisions'],
-    ['Compare robots before a company buys one', 'Warehouses, labs and factories that are choosing a robot', 'Each seller shows its best video. You test both robots on the buyer\'s own objects'],
+    ['Who buys it', 'Small robot companies that keep updating the AI of robots at customers'],
+    ['What they send you', 'The old version, the new version, and their simulator or one robot'],
+    ['What they get', 'Ship, don\'t ship, or more cases needed. A video of every broken case. The proven cause of the most common failure'],
+    ['What you keep', 'The list of cases, which grows with every failure'],
+    ['How they pay', 'A fixed price for the first check, then a smaller fee for each new version'],
   ]}
 />
 
-We would start with the release check. It is small, and it repeats with every new version. You can also show it to a customer before you have ever touched their robot.
+**Will they pay?** Antioch, a startup that tests robots in simulation, [counts Amazon's Ring as a customer](https://thenextweb.com/news/antioch-32m-series-a-greylock-physical-ai-simulation). [Positronic](https://blog.positronic.ro/best-real-robot-policy-endpoint-evaluation-vendors-2026) compares AI versions on its own robots. We found no public prices, so ask customers what one bad update cost them.
 
-There is already some money here. Antioch, a startup that tests robots in simulation, [counts Amazon's Ring as a customer](https://thenextweb.com/news/antioch-32m-series-a-greylock-physical-ai-simulation). That also means you have a strong rival, so choose one kind of robot job and know it better than anyone.
+**How can a small team compete?** Don't build a general testing tool. Choose one kind of job, and always deliver the cause, not only the score.
+
+**How do you get the first customer?** Build the two projects below, and show the videos to companies with a similar robot job.
 
 ## Tools to learn
 
-- **Python** for everything in this guide.
-- [MuJoCo](https://mujoco.org/): a free simulator. It has [a ready-made SO-101 arm](https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101).
-- [LeRobot](https://huggingface.co/docs/lerobot/index): records examples, trains a model on them, and runs it on a real arm.
-- [Rerun](https://rerun.io/) or [Foxglove](https://foxglove.dev/): show a recording with its pictures and numbers on one timeline.
-- [pytest](https://docs.pytest.org/): runs all your saved tests with one command.
+- [MuJoCo](https://mujoco.org/): a free simulator, with [a ready-made SO-101 arm](https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101).
+- [LeRobot](https://huggingface.co/docs/lerobot/index): records examples, trains a model such as ACT or SmolVLA, and runs it on the real arm.
+- [Rerun](https://rerun.io/) or [Foxglove](https://foxglove.dev/): show the pictures and motors of one run on one timeline.
+- [pytest](https://docs.pytest.org/): runs all your saved cases with one command.
 
-Three ideas are also worth looking up. A **confidence interval** is the range in which the true score probably lies. A **regression test** checks that something which worked before still works. **Fault injection** means breaking something on purpose to see what happens.
+Three ideas are worth looking up: **regression test** (does everything still work?), **fault injection** (breaking something on purpose) and **system identification** (making a simulator move like the real arm). If you only have time for three things, learn Python, MuJoCo and LeRobot.
 
-If you only have time for three things, learn Python, MuJoCo and LeRobot.
+## The robot for both projects
 
-## Project 1: Is the new version better?
+Both projects use the same small copy of a server rack. Build it in MuJoCo first, and then 3D-print it for the real arm.
 
-You build a small program that compares two versions of a robot's AI and gives a clear answer.
+<Picture image={workspace} alt="An SO-101 arm, a rack with four drives, a tray and a standing camera">
 
-**In simulation**
+The workspace for both projects, drawn in MuJoCo. The second drive from the top is the broken one.
 
-1. Load the SO-101 arm in MuJoCo, and put a cube on the table.
-2. Write a script that picks up the cube using its known position. This is the slowest part, so give it a few days.
-3. Use the script to record 150 examples, each with the cube in a different place.
-4. Train version A on 50 of them and version B on all 150. ACT, a small model in LeRobot, is a good choice.
-5. Make a list of 200 new cases, with groups like the ones in Question 1. Let both versions try all of them.
-6. Give both scores to the `compare` function above. Do it for each group of cases, and not only for the total.
-
-**On the SO-101 arm**
-
-1. Record examples again, this time by guiding the real arm. Train both versions on them.
-2. Mark 30 cube positions on the table with tape. Test both versions on each one.
-3. Check if the real arm and the simulator choose the same winner.
-
-**Two mistakes to avoid.** Don't test on the positions you used for training, because the model has already seen them. And don't stop early because one version is ahead. Decide the number of tries before you start.
-
-**You are done when** your program says "can't tell" for a version compared with itself, and you can explain why 30 tries are not enough to notice a small change.
-
-## Project 2: Why did it drop the cube?
-
-You get a recording of a failed try, and you find the cause.
-
-**In simulation**
-
-1. Use the arm and the cube from Project 1. Add three problems that you can switch on: a weak motor, a heavy cube and a slippery cube.
-2. Ask a friend to switch one on without telling you, and to run the arm until it fails.
-3. From the recording, take the position of each joint at every moment.
-4. Run the simulator once with each problem. Measure how far each run is from the recording, on average. The closest one is your answer.
-
-Look at the recordings yourself as well. This is what we would expect to see:
+</Picture>
 
 <DataTable
-  columns={['Problem', 'What to look for']}
+  columns={['Part', 'What it does']}
   rows={[
-    ['Weak motor', 'One joint is slow all the time, even with an empty gripper'],
-    ['Heavy cube', 'The arm is fine until it lifts the cube, and then it hangs lower than it should'],
-    ['Slippery cube', 'The gripper suddenly closes further, because the cube has slipped out'],
+    ['Rack', 'Holds four drives, with space between them for the gripper'],
+    ['Lights', 'Tell the robot which drive to pull. Green is healthy, and red is broken'],
+    ['Pull tab', 'Gives the gripper something to hold, from above and below'],
+    ['Cameras', 'One sees the whole rack. One on the wrist sees the tab from close up'],
   ]}
 />
 
-**On the SO-101 arm**
+The drives are stacked because this arm has only five joints. It can't reach a slot at the side and still pull straight back.
 
-1. Create the same problems for real. Lower the power limit of one motor in software, use a heavier cube, or cover the cube with smooth tape.
-2. Record 20 failures, and write the true cause of each one on a list.
-3. Let your program name the causes. Compare its answers with your list.
+**The job:** find the red light, go to that slot, close the gripper on the tab, pull the drive straight out, and put it into the tray.
 
-The real arm will be harder. Its joints have friction and small gaps that the simulator doesn't know about. First record a few normal runs, and adjust the simulator until it moves like your arm.
+## Project 1: The release check
 
-**You are done when** your program is right in at least 15 of 20 recordings. That is a target we suggest. Guessing would give you about 7. If two problems look the same, say which extra thing you would record next time.
+You build a program that compares two versions of the robot's AI. It answers "ship", "don't ship" or "more cases needed", and shows the videos that explain why.
+
+**Step 1: Make four versions of the AI.** Write a script that does the job from known positions, and record examples with it. Then train:
+
+- **The old version** on 100 examples, spread over all four slots.
+- **The new version** on the same 100, plus 100 more from the top two slots only. It may get better at the top and worse at the bottom.
+- **A damaged version** on 100 examples where you moved the camera by 2 cm.
+- **A weak version** on only 25 good examples.
+
+For each one, pick the best saved copy on 50 separate cases, as in problem 4.
+
+**Step 2: Write 200 cases.** Use all four slots equally in each group.
+
+<DataTable
+  columns={['Group', 'Cases', 'What changes']}
+  rows={[
+    ['Normal', '80', 'Nothing special'],
+    ['Lamp', '40', 'A bright lamp shines on the lights, so red is harder to see'],
+    ['Moved rack', '40', 'The rack stands up to 2 cm to the side, or is slightly turned'],
+    ['Tight drive', '40', 'The drive needs two or three times more force to come out'],
+  ]}
+/>
+
+**Step 3: Write the rules down before you start.**
+
+- **Success:** the red drive is in the tray within 45 seconds, and the other three have not moved.
+- **Must never happen:** the arm pulls out a healthy drive, or drops a drive.
+
+**Step 4: Run both versions on every case,** in random order. Save the result and the video.
+
+**Step 5: Let the program decide.** It counts fixed and broken cases after 50, 100, 150 and 200 cases. It names a winner only if luck would do the same less than 2 times in 100. It also checks each group and the "must never happen" list.
+
+**Step 6: Test the check itself.** This is the most important step, and most people skip it. Here you know the right answers:
+
+<DataTable
+  columns={['The program is told: "this is new"', 'It is compared with', 'The right answer']}
+  rows={[
+    ['The old version again', 'The old version', 'More cases needed'],
+    ['The damaged version', 'The old version', 'Don\'t ship'],
+    ['The old version', 'The weak version', 'Ship'],
+  ]}
+/>
+
+Run each pair once on 600 cases. Then let the computer pick 200 of them at random, 100 times, and count how often the program is wrong.
+
+**Step 7: Repeat 40 cases on the real SO-101.** Does the real arm choose the same winner as the simulator?
+
+**You are done when** the damaged version is approved in no more than 1 of 100 picks, and you can say what the new version got worse at.
+
+**What you learn:** how to compare fairly, how an update breaks things that used to work, and when a simulator can be trusted.
+
+**What you can show:** two arms side by side on the same case, with a live count of fixed and broken cases. At the end comes the decision, with its clip: "Don't ship. It pulled out a healthy drive in case 37."
+
+## Project 2: The failure investigator
+
+The robot has done its move, but the red drive is still in the rack. You build a program that takes the recording, names the cause and proves it. **If the cause is a new one, it helps you find it, so that it can't surprise you twice.**
+
+**Step 1: Start with five known causes.** You can create all of them yourself:
+
+<DataTable
+  columns={['Cause', 'In the simulator', 'On the real SO-101']}
+  rows={[
+    ['The camera was bumped', 'Move the standing camera 2 cm to the side', 'Do the same by hand'],
+    ['The elbow is off', 'Add an error of 3 degrees', 'Change its calibration by 34 motor steps'],
+    ['The gripper is weak', 'Lower its force until the tab slips out', 'Lower Max_Torque_Limit (LeRobot sets it to 500)'],
+    ['The drive is jammed', 'Fix the drive to the rack', 'Hold it in place with strong tape'],
+    ['The wrong light', 'Put a bright reflection on the red light', 'Point a desk lamp at it'],
+  ]}
+/>
+
+Three degrees sounds small. But on this arm it moves the gripper by about 1 cm, and that is enough to miss the tab. The light problem is real as well. [One report on data centre robots](https://startupfortune.com/meta-is-testing-robots-to-take-over-data-center-grunt-work/) mentions a camera that can't tell green lights from red ones.
+
+**Step 2: Record the right things.** Save these 30 times a second, with the same clock: both camera pictures, where each joint was told to go and where it went, and how hard each motor works. Also save where the rack and the drives stood at the start.
+
+**Step 3: Make 60 failures with sealed answers.** A script picks a cause at random, runs the robot, and keeps the run only if it fails. It writes the true cause into a file that you don't open. Make 40 runs with one cause, 10 with two, and 10 with a cause that is not on your list, such as a cable hanging in front of the tab.
+
+**Step 4: Ask five questions, in this order.** Each cause leaves its own clue in the recording:
+
+<DataTable
+  columns={['Question', 'If the answer is no', 'The right fix']}
+  rows={[
+    ['Did the arm go to the slot with the red light?', 'The AI read the wrong light', 'Train with more lamp examples'],
+    ['Is the rack where it should be in the picture?', 'The camera was bumped', 'Move the camera back'],
+    ['In the picture, is the arm where its joints say?', 'The elbow is off', 'Calibrate the arm again'],
+    ['Did the gripper motor work as hard as usual?', 'The gripper is weak', 'Repair the gripper'],
+    ['Did the arm motors pull as easily as usual?', 'The drive is jammed', 'Stop, and call a person'],
+  ]}
+/>
+
+The second and third questions separate two causes that look the same from outside. If the camera moved, everything in the picture is shifted. If the elbow is off, the rack is in the right place, and only the arm is shifted.
+
+If all answers are yes, or the copy test below doesn't match, the program says "I don't know". Then step 6 starts.
+
+**Step 5: Prove it with the copy test and the repair test.** Here is one run:
+
+1. The arm went to the right slot, but closed on nothing.
+2. The rack is in the right place in the picture. But the arm is higher than its joint numbers say. The program suspects the elbow.
+3. **Copy test:** it adds 3 degrees to the elbow in a healthy simulator. The gripper closes above the tab, just as in the recording.
+4. **Repair test:** it corrects only the elbow on the robot that failed. Now the drive comes out.
+5. It writes the report: "The elbow is off by 3 degrees. Calibrate the arm. You don't need new training examples."
+
+That last sentence is what a customer pays for, because it saves them from recording examples that would not have helped. If the repair test still fails, there is a second cause, so ask the five questions again.
+
+**Step 6: Find the causes that are not on your list.** This is the most valuable step, because real robots fail in ways that nobody planned for. When the program says "I don't know":
+
+1. It puts the failed run next to a good run of the same slot, and finds **the first moment when the two differ.**
+2. You look at that moment. For example, the arm stopped before the tab, and its motors worked harder. The picture shows a cable in the way.
+3. You hang a cable in front of the tab in the simulator too, and do the copy test and the repair test.
+4. You add the cause to the list, with its clue and its fix: tie the cables to the side of the rack.
+5. You save the failure as a new case for the release check in Project 1.
+
+So the list grows with every failure. Next time, the program names this cause at once, and a version that fails this case doesn't ship.
+
+**Step 7: Do it on the real arm.** First record five healthy runs, and adjust the simulator until both arms move alike. Then create 20 failures, four of each cause. Stop a jammed pull after two seconds, before the motors get hot.
+
+**You are done when** the program is right in 32 of the 40 single failures and 6 of the 10 double ones, and says "I don't know" in 8 of the 10 unknown ones. After you add the cable, it names it in 8 of 10 new runs. These are targets we suggest.
+
+**What you learn:** what a robot has to record, how to find an unknown cause in a recording, and how to use a simulator as proof.
+
+**What you can show:** let a visitor cause the failure. They bump the camera or tape a drive to the rack, and the program names the cause. Then play the failed run next to the repaired one.
 
 ## What to read next
 
 [How to build a safety guard around an AI robot model](/blogs/robot-safety-guard) is the guide to area 2.
 
-Are you testing robots now? [Tell us what is hard about it](mailto:info@dodao.com).
+Do you have to decide if a new version is good enough? [Tell us what is hard about it](mailto:info@dodao.com).

@@ -1,188 +1,322 @@
-import { HandVideoChart } from './charts';
+import workspace from '@/images/blogs/cable-workspace.webp';
+import { CleaningMethodsChart, HandVideoChart, RepairChart } from './charts';
 
 <KeyPoints>
 
-- Robots learn by copying recorded examples. This work is deciding which examples are worth copying, and turning them into a form the robot can use.
-- Less data can be better. In one study, robots trained on the best 60% of the examples did better than robots trained on all of them.
-- Clean data is hard to sell without proof. Train on the old data and on the clean data, and show both results.
+- Robots learn by copying recorded examples. If the robot is bad, the examples are often the reason.
+- Deleting bad examples can make the robot worse. Often it is better to repair them, or to record the ones that are missing.
+- This guide shows five problems with training data, how to fix and check each one, a service you could sell, and two complete projects with an SO-101 arm that lays a cable into clips.
 
 </KeyPoints>
 
-This is the guide to area 3 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027). It explains what the work is, what you could sell, which tools to learn, and how to build the two projects.
+This is the guide to area 3 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027).
+
+## The job we use as an example
+
+Cars and machines are full of cables. Before they go in, somebody lays them out on a board and presses them into holders. [Much of this work is still done by hand](https://resources.altium.com/p/automation-and-robotics-in-wire-harness-assembly).
+
+Imagine that you teach a robot arm to do it:
+
+<Picture image={workspace} alt="An SO-101 arm holds an orange cable above a white board. The cable already lies in two of four blue clips. One camera is on the wrist and one is on a stand.">
+
+The arm presses the cable into four clips. Two are done, and the third is next.
+
+</Picture>
+
+This is hard to program step by step, because a cable bends a little differently every time. So people guide the arm through the job 200 times, and an AI model learns from the recordings. It works on some boards and fails on others. Is the data the reason?
 
 ## What training data is
 
-Think of a robot arm that has to put a cup on a shelf. Nobody writes the exact movements. A person guides the arm through the job, maybe 100 times, and each time is recorded. The AI model learns to copy those recordings.
+One recording of the job is called an **example**. It holds the camera pictures, the position of every joint, and the time of each measurement. Often it also has an instruction, such as "lay the cable into all four clips".
 
-One recording is called an example. It holds the camera pictures, the position of every joint, and the time of each measurement.
+The model copies everything it sees. If the person often stopped to think, the robot learns to stop.
 
-The model copies everything it sees. If the person often stopped to think, the robot learns to stop. So the examples decide a large part of how good the robot can become.
-
-<StepFlow
-  steps={[
-    { title: 'Collect', text: 'Record people or robots doing the job' },
-    { title: 'Clean', text: 'Find the examples that teach the wrong thing' },
-    { title: 'Convert', text: 'Turn them into movements this robot can make' },
-    { title: 'Prove', text: 'Show that the robot learned more' },
-  ]}
-/>
-
-Large companies already do the first step. This guide is about the other three.
-
-## Where the examples come from
+Examples can come from four places:
 
 <DataTable
   columns={['Source', 'Good', 'Weak']}
   rows={[
     ['A person guides the robot', 'The movements fit the robot exactly', 'Slow and expensive'],
-    ['A person uses a gripper held in the hand', 'Faster, and no robot is needed', 'The robot can\'t always reach the same places'],
+    ['A person uses a gripper held in the hand', 'Faster, and no robot is needed', "The robot can't always reach the same places"],
     ['Video of people working', 'Cheap, and there is a lot of it', 'A hand is not a gripper, so it must be converted'],
     ['A simulator', 'Almost free once the scene is built', 'Pictures and contact differ from the real world'],
   ]}
 />
 
-Real robot recordings cost real money. [One price guide](https://robot-wiki.com/data-hardware/data-market/) lists an hour at $75 to $150 from Chinese suppliers, and at $450 to $1,200 on one online marketplace. A customer who pays that much will care how much of it is useful.
+Real recordings cost real money. [One price guide](https://robot-wiki.com/data-hardware/data-market/) lists an hour at $75 to $150 from Chinese suppliers, and at $450 to $1,200 on one online marketplace. So it matters how much of it is useful.
 
-## Which examples are bad?
+Below are five things that go wrong.
 
-Some are easy to find, because the job failed. DROID is a large public collection of robot recordings, made by 18 research labs. They recorded [76,000 successful examples and about 16,000 that failed](https://arxiv.org/abs/2403.12945). That is about one in six.
+## Problem 1: The files are broken
 
-The harder ones are the examples where the job worked, but the recording still teaches something wrong:
+**What you see.** The training stops with an error. Or it runs, but the robot closes its gripper a moment too late, every time.
+
+**Why it happens.** Recording robots is messy. Hugging Face looked at the recordings that people share for LeRobot, a popular free toolkit. Some had [only one or a few pictures, some had missing files, and some described the same robot in different ways](https://huggingface.co/blog/lerobot-datasets).
+
+A wrong clock is harder to notice. If the camera is 0.3 seconds behind the arm, every picture shows the past. The robot learns to act at the wrong moment, and no error message tells you.
+
+**How to fix it.** Check every file with a small program first:
+
+1. **Is it complete?** Count the pictures and the joint positions. If a part is missing, remove the example.
+2. **Do the clocks match?** Find the moment when the gripper closes, once in the pictures and once in the joint positions. If the camera is always late by the same time, move its times back. That is a repair, and you lose nothing.
+3. **Does the arm jump?** A joint can't move 40 degrees between two pictures. If the numbers say so, remove the example.
+
+**How to check the fix.** At the start of every recording day, open and close the gripper three times in front of the camera. The pictures and the numbers must change together.
+
+## Problem 2: The job worked, but the example teaches something wrong
+
+**What you see.** All 200 recordings end with the cable in the clips. But the robot stops halfway, or moves to the wrong side of a clip.
+
+**Why it happens.** Failed examples are easy to find. In DROID, a large public collection, [about 16,000 failed next to 76,000 that worked](https://arxiv.org/abs/2403.12945). The harder ones are those where the job worked:
 
 <DataTable
-  columns={['Problem', 'What the robot learns', 'How to find it']}
+  columns={['What happened', 'What the robot learns', 'What to do']}
   rows={[
-    ['The person hesitated', 'To stop in the middle of the job', 'Long pauses, or a recording much longer than the others'],
-    ['The camera couldn\'t see', 'To move left or right for no visible reason', 'The gripper covers the object at the important moment'],
-    ['The times don\'t match', 'To react too early or too late', 'The arm moves before or after the picture does'],
-    ['The movement doesn\'t fit', 'To reach for places it can\'t reach', 'A joint is at its limit, or moves too fast'],
+    ['The person stopped to think', 'To stop in the middle of the job', 'Repair: cut the pause out'],
+    ['The gripper hid the clip from all cameras', 'To move left or right for no visible reason', 'Remove, and move a camera'],
+    ['The instruction is wrong', 'To do something else than you ask', 'Repair: write the right instruction'],
+    ['The person made a mistake and corrected it', 'How to save the job', 'Keep'],
   ]}
 />
 
-A simple rule can already help. At a robot competition in 2026, one team had only about 100 examples. It [removed the shortest 5% and the longest 5%](https://arxiv.org/abs/2609.13679). The long ones often had hesitation in them, and the short ones were often not finished.
+The second row matters a lot for cables. If the clip is hidden, one person moves left and another moves right, but both pictures look the same. The robot can't learn anything useful from that. Researchers [searched for such examples](https://arxiv.org/abs/2612.29411) and kept only the best 60%. Averaged over six tasks, success went up by 20.5 points.
 
-## Can less data really be better?
+**How to fix it.** Repair first, and remove only what you can't repair. In [a study with a real robot](https://arxiv.org/abs/2608.07895), many recordings had the wrong instruction:
 
-Yes, if you remove the right part. Researchers [looked for examples where the camera couldn't see](https://arxiv.org/abs/2612.29411) what the person was reacting to. Imagine plugging in a cable while the gripper hides the socket. One person moves left and another moves right, but both pictures look the same. The robot can't learn anything useful from that.
+<RepairChart />
 
-They kept the best 60% and trained again. Averaged over six tasks, success went up by 20.5 points.
+A deleted example is gone. A repaired one still shows the robot a good movement.
 
-They also removed the same number of examples at random, and that made the robot worse. So "use less data" is the wrong lesson. The gain comes from knowing **which** examples to remove.
+**Be careful with the last row of the table.** The builder of [a test-tube project on an SO-101](https://github.com/FaithQin/so101-tube-insertion/blob/main/STUDY.md) wanted to teach the arm to recover from mistakes. But they also had a rule: if a recording looks hesitant, record it again. A recovery always looks hesitant: something goes wrong, the arm stops, and then it corrects itself. So the rule removed exactly what they wanted to teach.
 
-## Be careful with corrections
+Look at what happened just before a pause. If the cable slipped, the person is solving a problem. If nothing happened, they were only thinking.
 
-It is easy to clean too much. The builder of [a test-tube project on an SO-101](https://github.com/FaithQin/so101-tube-insertion/blob/main/STUDY.md) wanted to teach the arm to recover from mistakes. But they also had a rule: if a recording looks hesitant, record it again.
+**How to check the fix.** Watch 20 examples that your program wants to remove. If more than one or two are good, it is too strict.
 
-A recovery always looks hesitant. First something goes wrong, then the arm stops, and then it corrects itself. So the rule removed exactly what the builder wanted to teach.
+## Problem 3: You clean the data, and the robot gets worse
 
-Their advice afterwards was simple: let the robot make its own mistake, take over, and record only your correction. For you, it means that a long recording should be looked at before it is deleted. Is the person unsure, or are they fixing a problem?
+**What you see.** Your program found 60 bad examples, and you deleted them. You train again, and the robot fails more often than before.
 
-## Turning a hand into a gripper
+**Why it happens.** First, **finding bad examples is not the same as helping the robot**. In a simulator, researchers spoiled 64 of 80 recordings on purpose, and compared programs that look for the bad ones:
 
-Video of people is cheap, so many teams want to use it. But a person has five fingers and a flexible wrist. An SO-101 has a simple gripper and five joints to move it.
+<CleaningMethodsChart />
 
-One team filmed a person's hand with a camera that also measures depth, and [turned the video into movements for an SO-101](https://arxiv.org/abs/2603.11383):
+The best finder still kept many bad examples, and it threw away some good ones. So a high score at finding faults doesn't promise a better robot.
+
+Second, **you may delete the only examples of a rare situation**. Imagine that people need more time when the board is turned. You delete everything that takes long, and now the robot has never seen a turned board. In the study with the wrong instructions, deleting helped on average. But at placing objects, success fell from 50% to 40%. The authors think that too few examples were left.
+
+So results differ a lot. [Another study](https://arxiv.org/abs/2610.38221) compared several cleaning methods in a simulator. None of them was clearly better than simply using all the data.
+
+**How to fix it**
+
+1. **Remove a little at a time.** Start with the worst 10%, train, and test. Go on only if the robot gets better.
+2. **Count before and after.** Write down how many examples you have for each situation, such as "board turned to the left". No situation may disappear.
+3. **Let the robot decide.** The number of bad examples you found is not a result. The robot's success is.
+
+**How to check the fix.** Train on four sets of examples, for the same length of time:
+
+<DataTable
+  columns={['Set', 'What is in it', 'What it tells you']}
+  rows={[
+    ['A', 'All examples, unchanged', 'How good the robot is today'],
+    ['B', 'As many examples as in C, chosen at random', 'If it is only about the number of examples'],
+    ['C', 'Without the ones your program found', 'If removing helps'],
+    ['D', 'With those repaired where possible', 'If repairing helps more'],
+  ]}
+/>
+
+Compare C with B first. If they are equal, your program chose no better than luck. Train each set three times, because two trainings on the same data can give different robots. Then give all of them the same test. Our guide to [testing robot AI](/blogs/test-robot-ai) shows how many tries you need.
+
+## Problem 4: You record more, and nothing improves
+
+**What you see.** The robot succeeds on 6 of 10 boards. You pay for 100 more examples. Now it succeeds on 6 of 10 boards.
+
+**Why it happens.** People record what is easy. They put the board straight in front of the arm, again and again, and the robot already knew that.
+
+The number of examples says little. In [a large simulator study](https://arxiv.org/abs/2612.05635), 74% to 95% of the failures happened while the arm moved freely from one contact to the next. In our job, that is the way from one clip to the next. Inside a clip, the walls guide the cable. Between clips, only the examples do.
+
+**How to fix it.** Make a map before you record. Write down what can change, such as the angle of the board. Then count the examples and the successes for each case. Here is an invented one:
+
+<DataTable
+  columns={['Board', 'Examples', 'Success', 'What to do']}
+  rows={[
+    ['Straight', '50', '9 of 10', "Nothing. More examples won't help here"],
+    ['Turned to the left', '40', '3 of 10', 'Look at these examples. Something is wrong with them'],
+    ['Turned to the right', '10', '2 of 10', 'Record more of these'],
+  ]}
+/>
+
+**What the result means.** Two rows fail, but for different reasons. When the board is turned to the right, examples are missing. When it is turned to the left, there are plenty, so go back to problem 2. Without the map, you would have recorded more of both.
+
+**How to check the fix.** Use the map to say in advance where the robot will succeed, and then test it. If the map is often wrong, something important is missing from it, such as the light or the shape of the cable.
+
+## Problem 5: The data comes from a different body
+
+**What you see.** You have hours of video of people laying cables. It is useless to the robot.
+
+**Why it happens.** A person has five fingers and a flexible wrist. An SO-101 has a simple gripper and five joints to move it. One team filmed a hand with a camera that also measures depth, and [turned the video into movements for an SO-101](https://arxiv.org/abs/2603.11383):
 
 <HandVideoChart />
 
-In shops, other objects hid the hand, and the program lost it. The gripper also ended up 3.6 cm away from its target on average, because this arm can't reach every position that a hand can. That may be fine for a box, but not for a cable.
+In shops, other objects hid the hand, and the program lost it. The gripper also ended up 3.6 cm away from its target on average, because this arm can't reach every position that a hand can. That may be fine for a box, but not for a clip.
 
-This is why the conversion is real work. For each kind of gripper, somebody has to decide which fingers matter, which movements are impossible, and when a recording can't be saved.
+**How to fix it**
 
-## How to prove that your data is better
+1. **Change the recording, not only the program.** Let people hold a gripper with the same fingers as the robot. Then there is much less to convert.
+2. **Use video for the rough part.** It can teach the way to the clip. For the last centimetres, use examples from the robot.
+3. **Sort before you train.** Play every converted movement on a simulated arm. Remove those that it can't reach or that are too fast.
 
-Train the same model three times, for the same length of time:
-
-1. On all the examples.
-2. On your cleaned examples.
-3. On the same number of examples, chosen at random.
-
-Then give all three the same test. The third one matters. If random examples do as well as yours, your cleaning didn't help. Our guide to [testing robot AI](/blogs/test-robot-ai) shows how many tries you need.
+**How to check the fix.** Count how many converted movements do the job on the simulated arm. If it is only one in ten, don't start training.
 
 ## What you could sell
 
-These are our suggestions for a small team. You don't need all five.
+We would sell the answer to one question: **is your data the reason that your robot fails, and what should you record next?**
 
 <DataTable
-  columns={['Service', 'Who would pay', 'Why they need it']}
+  columns={['', 'What it means']}
   rows={[
-    ['A data check: which examples are bad, and why', 'Teams that recorded their own examples', 'Their robot is bad, and they don\'t know if the data is the reason'],
-    ['A recording plan before the work starts', 'Companies about to record hundreds of examples', 'A badly placed camera spoils every recording'],
-    ['Converting video of people for one type of gripper', 'Companies that have video but few robot recordings', 'The video is useless to their robot today'],
-    ['A list of missing examples', 'Teams whose robot fails in some situations', 'They record more of the same, and it doesn\'t help'],
-    ['A quality test before buying data', 'Companies that buy recordings', 'They can\'t see the quality from the outside'],
+    ['Who buys it', 'Small robot companies that recorded their own examples, and are not happy with the robot'],
+    ['What they send you', 'Their recordings, their training settings, and a way to test: a simulator, or some hours with the robot'],
+    ['What they get', 'A list that says keep, repair or remove, with a reason. The test results for sets A to D. A plan for the next 50 recordings'],
+    ['What you keep', 'The checking program, and your list of faults'],
+    ['How they pay', 'A fixed price for the first check, then a smaller fee for each new batch'],
   ]}
 />
 
-We would start with the data check. The customer already has the data, so you can begin without a robot. Train the model before and after, and the customer can see the difference.
+Sometimes the data is fine, and the problem is somewhere else. Say so. It saves the customer from paying for 100 useless recordings.
 
-Don't try to collect data on a large scale. Mecka, which sells recordings of people at work, says it sells [more than $100 million a year](https://techcrunch.com/2026/12/08/robotics-startup-mecka-raises-126m-at-1-4b-valuation-just-2-months-after-last-round/). You can't win against that with a small team, but companies like it create the data that others need to clean.
+**Why not sell a checking tool?** Free ones exist. [One of them](https://github.com/RoboticsData/score_lerobot_episodes) gives every LeRobot recording a score for blurry pictures, shaky movements and more. But a score doesn't prove that the robot gets better, as problem 3 shows. The proof is what you sell.
+
+**Why not sell recordings?** Mecka says it already sells [more than $100 million a year](https://techcrunch.com/2026/12/08/robotics-startup-mecka-raises-126m-at-1-4b-valuation-just-2-months-after-last-round/). A small team can't win against that.
+
+**Will they pay?** We don't know yet. We found nobody who sells this proof. That can be a gap, or a sign that few people ask for it. Ask two or three customers before you build much.
+
+**How do you get the first customer?** Many small teams share their recordings openly on Hugging Face. Pick one, check it for free, and send them the three most important things you found.
 
 ## Tools to learn
 
-- **Python**, with NumPy for the numbers in each recording.
-- [LeRobot](https://huggingface.co/docs/lerobot/index): records examples, stores them in a common format, and trains models. Its tool [lerobot-edit-dataset](https://huggingface.co/docs/lerobot/using_dataset_tools) deletes, splits and joins recordings.
+- **Python**, with NumPy and pandas for the numbers in each recording.
+- [LeRobot](https://huggingface.co/docs/lerobot/index): records examples, stores them in a common format, and trains models. Its tool [lerobot-edit-dataset](https://huggingface.co/docs/lerobot/using_dataset_tools) can delete recordings and correct instructions.
+- [LeRobot's recording of corrections](https://huggingface.co/docs/lerobot/hil_data_collection): the robot works alone, you take over when it is about to fail, and only your correction is saved.
 - [LeRobot's dataset viewer](https://huggingface.co/spaces/lerobot/visualize_dataset): shows a recording with its pictures and numbers in your browser.
-- [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker): finds 21 points on a hand in a picture.
-- [MuJoCo](https://mujoco.org/) with [mink](https://github.com/kevinzakka/mink): works out which joint angles put the gripper in a certain place.
+- [MuJoCo](https://mujoco.org/): a free simulator. Its [flexible parts](https://mujoco.readthedocs.io/en/stable/XMLreference.html#body-flexcomp) include cables that bend and twist.
+- [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) and [mink](https://github.com/kevinzakka/mink), for problem 5. The first finds a hand in a picture. The second works out which joint angles put the gripper there.
 
-Three ideas are also worth looking up. **Imitation learning** is learning by copying examples. **Retargeting** means turning a human movement into a robot movement. **Inverse kinematics** is the maths that finds the joint angles for a hand position.
+Four ideas are worth looking up. **Imitation learning** is learning by copying examples. **Data curation** means choosing and repairing them. **Coverage** is how well they spread over everything that can happen. **DAgger** is learning from a person who corrects the robot's own mistakes.
 
-If you only have time for three things, learn Python, LeRobot and MediaPipe.
+If you only have time for three things, learn Python, LeRobot and MuJoCo.
 
-## Project 1: Throw away the bad examples
+## The workspace for both projects
 
-You build a program that finds bad examples, and show that the robot learns more without them.
+Both projects use the board from the picture above. Build it in MuJoCo first. For the real arm, use a wooden board, four printed clips and a phone charging cable.
 
-A first version can be very simple. It compares each recording with the usual one:
+<DataTable
+  columns={['Part', 'What it does']}
+  rows={[
+    ['Board', 'Can be moved and turned, so no two jobs are the same'],
+    ['Clips', 'Open at the top. The cable has to be pressed all the way in'],
+    ['Cable', 'Bends differently every time, and can slip out of the gripper'],
+    ['Two cameras', 'One sees the whole board. The one on the wrist sees the clip, until the gripper hides it'],
+  ]}
+/>
 
-```python
-from statistics import median
+**The job:** take the cable, bring it over the next clip, press it in, let go, and go on. The instruction says if the arm should fill two clips or all four.
 
-def looks_bad(seconds, paused_seconds, all_lengths):
-    usual = median(all_lengths)
-    if seconds > 1.5 * usual or seconds < 0.5 * usual:
-        return True              # much longer or shorter than usual
-    return paused_seconds > 2    # the arm stood still for too long
-```
+Two hints. Let the arm hold the cable just behind the clip, or the gripper will be in the way. And a simulated clip doesn't snap shut, so let your code fix the cable in place once it is pressed in far enough.
 
-**In simulation**
+## Project 1: Keep, repair or remove?
 
-1. Write a script that makes the simulated arm stack one block on another. Record 200 examples.
-2. Spoil 60 of them on purpose, with long pauses, detours and missed grabs. Keep a secret list of which ones.
-3. Run your program on all 200. Compare its answers with the secret list.
-4. Train three models: on all 200, on the ones your program kept, and on the same number chosen at random. Test each one 200 times.
+You build a program that decides what to do with every example, and you let the robot prove that it was right.
 
-**On the SO-101 arm**
+<StepFlow
+  steps={[
+    { title: 'Steps 1 and 2', text: 'Record 200 examples with known faults' },
+    { title: 'Steps 3 and 4', text: 'Build the checker, and test it' },
+    { title: 'Steps 5 and 6', text: 'Train four robots, and compare them' },
+    { title: 'Step 7', text: 'Check it on the real arm' },
+  ]}
+/>
 
-1. Record 60 examples by guiding the real arm. Do 20 of them carelessly, and write down which ones.
-2. Run the same program. How many of the 20 does it find, and how many good ones does it remove by mistake?
-3. Train again and compare.
+**Step 1: Record 200 examples in the simulator.** Write a script that does the job, with the board in a new place each time. Half of the examples are fine. The others get a fault that also happens in real life:
 
-**A mistake to avoid.** Don't choose the limits, such as 1.5 and 2 seconds, by looking at the secret list. Choose them on some of the examples, and check them on the others.
+<DataTable
+  columns={['Group', 'Examples', 'What is in it', 'Right answer']}
+  rows={[
+    ['Good', '80', 'Nothing is wrong', 'Keep'],
+    ['Corrected', '20', 'The cable slips, and the arm picks it up again', 'Keep'],
+    ['Long pause', '25', 'The arm stands still for no reason', 'Repair'],
+    ['Wrong clock', '25', 'The pictures are 0.3 seconds late', 'Repair'],
+    ['Wrong instruction', '25', 'It says four clips, but the arm fills two', 'Repair'],
+    ['Half pressed', '15', 'The cable is not all the way in', 'Remove'],
+    ['Hidden clip', '10', 'No camera sees the clip', 'Remove'],
+  ]}
+/>
 
-**You are done when** the robot trained on fewer but cleaner examples does better than both of the other two.
+**Step 2: Hide the answers.** Save the right answers in a separate file. Use 50 examples to build the checker. The other 150 are its exam. _Now you have data with faults, and you know the truth about each one._
 
-## Project 2: Teach the arm with a video of your hand
+**Step 3: Build the checker.** It asks four questions about every example:
 
-You film your hand moving a cup, and the arm repeats the movement. Nobody guides the robot.
+1. Does the gripper close at the same moment in the pictures and in the numbers? If not, move the times.
+2. How many clips are filled in the last picture? If the cable is only halfway in, remove the example. If the number doesn't match the instruction, correct the instruction.
+3. Does the arm stand still for long? If the cable slipped just before, keep it. If not, cut the pause out.
+4. Does at least one camera see the clip while the arm presses? If not, remove the example.
 
-**In simulation**
+Choose all limits, such as how long a pause may be, on the 50 examples only.
 
-1. Put a printed marker of known size on the table, so that your program can work out real distances. Film yourself moving a cup 50 times.
-2. Use MediaPipe to find your thumb and first finger in each picture. The point between them is where the gripper should be. The distance between them tells you how far to open it.
-3. Smooth the path, because the points shake a little from picture to picture.
-4. Play each path on the simulated arm. Sort the failures into groups: too far, too fast, bad angle, or hand not found.
+**Step 4: Give the checker its exam.** Run it on the other 150, and compare its answers with the file from step 2. Look at the corrections first, because removing them does harm. _Now you know how good your checker is, but not yet if it helps the robot._
 
-**On the SO-101 arm**
+**Step 5: Train four robots.** Run the checker on all 200 examples, and build the sets A to D from problem 3. If it makes no mistakes, A has 200 examples, B and C have 100, and D has 175: the 100 good ones and 75 repaired ones. Train a small model such as ACT on each set, three times. ACT can't read sentences, so give it the instruction as a number: 2 or 4.
 
-1. Play the paths that worked, slowly and without a cup.
-2. Add the cup. Count how often it ends up in the right place.
-3. Film again, with other objects partly hiding your hand. See how much worse it gets.
+**Step 6: Compare them.** Test every robot on the same 200 new boards. Count a job as done only if the right number of clips is filled. _Now you have your main result: what removing brings, and what repairing brings on top._
 
-**A mistake to avoid.** Don't trust the depth from a normal camera. It can see where your hand is in the picture, but it can only guess how far away it is. Film from above, and keep the movement close to the table.
+**Step 7: Check it on the real SO-101.** Let two people record 40 examples each, without telling them about the checker. Now the faults are real, and nobody knows the answers. So watch every example that the checker wants to change, and count how often you agree. Then train A and D, and compare them on 30 boards.
 
-**You are done when** the arm moves the cup correctly in at least half of the tries, and you can explain the others. That is a target we suggest. The team above had a camera that measures depth, so expect a normal camera to do worse.
+**You are done when** D does better than the other three, and the checker keeps at least 9 of 10 corrections. These are targets we suggest. If D isn't better, leave out one repair at a time, and find the one that does harm. That is a useful result too.
+
+**What you learn:** how to find faults in recordings, and why a good checker can still make a bad robot.
+
+**What you can show:** the four robots side by side on the same board. Then a game: play a recording, and let visitors choose keep, repair or remove, before the program shows its answer.
+
+## Project 2: What should we record next?
+
+Project 1 works with the examples you have. This one finds the ones you don't have. You build a program that tells people what to record, and you race it against recording at random.
+
+<StepFlow
+  steps={[
+    { title: 'Steps 1 and 2', text: 'Train a first robot on easy examples' },
+    { title: 'Steps 3 and 4', text: 'Map where it fails, and predict it' },
+    { title: 'Steps 5 and 6', text: 'Choose new examples, and race' },
+    { title: 'Step 7', text: 'Check it on the real arm' },
+  ]}
+/>
+
+**Step 1: Write down what can change.** For this job, take three things: where the board is, how far it is turned, and how the cable lies at the start. Allow only positions that the arm can reach. _Now every situation is a short list of numbers._
+
+**Step 2: Train the first robot.** Record 100 good examples the way people do it, with the board nearly straight and in the middle. Train ACT on them. _Now you have a robot that is good at the easy boards._
+
+**Step 3: Draw the map.** Test this robot on 300 boards, spread evenly over everything that can change. Draw a dot for each one, with the position of the board from left to right, and its angle from bottom to top. Make it green if the robot did the job, and red if not. Then add the 100 examples. You should see green around them, and red further away.
+
+**Step 4: Predict the result.** For each of the 300 boards, measure how far it is from the three most similar examples. You can't add centimetres and degrees, so first turn every number into a value from 0 to 1. Choose a limit on 150 boards: closer means success, further away means failure. Then check it on the other 150.
+
+Be careful with this number. If the robot fails on 8 of 10 boards, a program that always says "it will fail" is right 8 times out of 10. Yours has to be clearly better than that. _Now you can say where the robot will fail, before it moves._
+
+**Step 5: Let the program choose the next 20.** It takes the board that is furthest from all examples and puts it on the list. Then it counts that board as recorded, and looks for the next one. So the 20 boards don't all end up in the same corner.
+
+**Step 6: Race.** Start three times from the robot of step 2, and add 20 examples in each round:
+
+- **Same as before:** the board is nearly straight
+- **Random:** the board is anywhere
+- **Chosen:** the boards from step 5
+
+Train and test after each round, for three rounds. Draw the success of all three as lines. _Now you can see how many recordings a good plan saves._
+
+**Step 7: Check it on the real SO-101.** Put a printed marker on the board, so that the camera can measure where it is. Record 40 easy examples. Then the screen tells you how to place the board for each new one, for example: "Turn it 30 degrees to the left." Record 20 chosen and 20 random examples, train one robot with each, and compare them on the same 30 boards.
+
+**You are done when** the chosen examples reach the same success as the random ones with at least a third fewer recordings, and your prediction beats the simple guess from step 4. These are targets we suggest.
+
+**What you learn:** how to plan recordings, and how to know in advance where a robot will fail.
+
+**What you can show:** let a visitor turn the board. The screen turns green or red before the arm moves. Then everybody sees if the program was right.
 
 ## What to read next
 

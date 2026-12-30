@@ -1,18 +1,30 @@
+import guardShapes from '@/images/blogs/arm-guard-shapes.webp';
+import workspace from '@/images/blogs/printer-workspace.webp';
 import { GuardStudyChart, OldPictureChart, UnfinishedJobsChart } from './charts';
 
 <KeyPoints>
 
 - A safety guard is ordinary code that checks every movement the AI asks for, before the motors get it.
-- Stopping is easy. The hard part is keeping things safe while the robot still finishes its work.
-- A guard is only as good as what it can see. In one study, a guard that used an old picture lost most of its benefit when the object had moved just 5 cm.
+- Adding one is easy. The hard question is whether you can leave it switched on.
+- This guide shows five problems with guards, how to fix and check each one, a service you could sell, and two complete projects with an SO-101 arm that empties a 3D printer.
 
 </KeyPoints>
 
-This is the guide to area 2 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027). It explains what a guard is, what you could sell, which tools to learn, and how to build the two projects.
+This is the guide to area 2 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027).
+
+## The job we use as an example
+
+A print farm is a room full of 3D printers. When a print is finished, somebody has to take it out, or that printer stands still. A robot arm can do this at night. Voodoo Manufacturing built [a robot arm that served nine printers](https://3dprint.com/167938/project-skywalker-voodoo/).
+
+Imagine that you build such a robot, and an AI model controls the arm. A printer is a difficult place for it:
+
+- The print head is hot, often around 200 °C.
+- The bed and the print head move.
+- There is little space, and the arm comes out with a part in its gripper.
+
+The AI does this well in most runs. But nothing in it promises to stay away from the print head.
 
 ## What a guard does
-
-A robot's AI looks at camera pictures and decides where the arm should move next, many times a second. It was trained to finish tasks. Nothing in it promises to avoid your hand.
 
 A guard is a separate piece of code between the AI and the motors. It looks at each movement and lets it through, changes it or blocks it.
 
@@ -26,150 +38,311 @@ A guard is a separate piece of code between the AI and the motors. It looks at e
   ]}
 />
 
-A useful guard checks four things:
-
-- **Distance:** will the arm come too close to a person or an object?
-- **Speed:** is it moving too fast?
-- **Force:** is it pressing too hard?
-- **Health:** are the camera and the AI still working, and is the picture new?
-
-## Why robot AI needs one
-
-Researchers tested π0.5, a well-known robot model, in a simulator with obstacles in its way. They ran it [with and without a guard](https://arxiv.org/abs/2609.22462).
+It works. Researchers tested π0.5, a well-known robot model, in a simulator with obstacles in its way, [with and without a guard](https://arxiv.org/abs/2609.22462):
 
 <GuardStudyChart />
 
-Without a guard, the robot hit something in more than three out of four tries. With the guard, it avoided a collision in 91.2% of them.
+But look at the last bar. Even with the guard, almost half of the tries ended with a collision or an unfinished job. Below are five things that can still go wrong.
 
-The guard did not make the robot perfect. Almost half of the tries still ended with a collision or an unfinished task. And this was a simulator, where the guard was told where the obstacles were.
+## First, write down the rules
 
-A small test on a real SO-101 arm points the same way. The arm touched the hazard in 11 of 16 tries without a guard, and [in 3 of 16 with one](https://arxiv.org/abs/2609.40007).
+For every rule, you need a number, and you must be able to say where it comes from:
 
-## Stop, or go around?
+<DataTable
+  columns={['Rule', 'Example', 'Where the number comes from']}
+  rows={[
+    ['Distance', 'Stay 3 cm away from the print head', 'Your stopping distance, see problem 4'],
+    ['Speed', 'Move slowly inside the printer', 'Slow enough to stop within that distance'],
+    ['Force', 'Stop pulling if the part doesn\'t come off', 'Pull off 20 normal parts, and measure the highest force'],
+    ['Heat', 'Wait until the bed is cool', 'The printer tells you the temperature'],
+    ['Fresh picture', 'Stop if the picture is older than 0.2 seconds', 'Part of the same stopping distance'],
+    ['Permission', 'Only go in when the printer is paused', 'The printer confirms it'],
+  ]}
+/>
 
-The simplest guard stops the arm when something is too close. That is safe, but the job doesn't get done.
+Distance is not enough. If a part is stuck to the bed and the arm keeps pulling, it can break the part or move the printer.
 
-One research team counted this. They called it a **safe failure**: the robot touches nothing, but it doesn't finish its task either. When they added their guard, [safe failures went up](https://arxiv.org/abs/2609.40007) from 1.5% of the tries to 21.9%.
+## Problem 1: The guard stops, and the job is never done
+
+**What you see.** Nothing gets hit any more. But in the morning, the arm is still waiting in front of printer 3, and half of the parts are not collected. Soon somebody switches the guard off.
+
+**Why it happens.** The simplest guard stops the arm when something is too close. If the obstacle doesn't move away, the arm waits forever. One research team calls this a **safe failure**: the robot touches nothing, but it doesn't finish its job. Even with their guard, which can steer around things, [safe failures went up](https://arxiv.org/abs/2609.40007) from 1.5% of the tries to 21.9%:
 
 <UnfinishedJobsChart />
 
-Another team saw a guard [get stuck on a real robot](https://arxiv.org/abs/2612.03665). It avoided the collision, but it never found a safe way around, so the task was not finished. In a real workplace, somebody would soon switch a guard like that off.
+**How to fix it.** Let the guard do three things, in this order:
 
-A better guard steers. It only reduces the part of the movement that points at the obstacle, so the arm can still slide around it. The rule is simple: **the closer the obstacle, the slower you may move towards it.** Engineers call this a control barrier function.
+1. **Slow down.** The closer the obstacle is, the slower the arm may move towards it.
+2. **Go around.** Take away only the part of the movement that points at the obstacle. The arm can still slide past it.
+3. **Give up properly.** If the arm makes no progress for ten seconds, it backs out, reports the printer, and goes to the next one.
 
-## An old picture is dangerous
+Engineers call the first two steps a control barrier function. Free libraries do the maths for you.
 
-A camera picture takes time to arrive and to process. Safety standards [count a walking person at 1.6 metres per second](https://arxiv.org/html/2608.02809). If your system needs 0.3 seconds to react, that person has come 48 cm closer in that time.
+**How to check the fix.** Always count two numbers together: how often the arm touched something, and how many jobs it finished. A guard that never lets the arm move has no collisions either.
 
-Small movements matter too. The first team above also tested a guard that looked at the object once and never again. Then they moved the object:
+## Problem 2: The guard and the AI fight each other
+
+**What you see.** The guard pushes the arm a few centimetres to the side. After that, the arm shakes, moves back and forth, or reaches for a place where there is no part.
+
+**Why it happens.** The AI learned from examples in which nobody pushed the arm. Now it is in a position that it has never seen. Also, many AI models plan a whole group of movements at once, and after a push, the rest of that plan is wrong.
+
+This costs finished jobs. [One study](https://arxiv.org/abs/2511.06385) compared a guard that pushes the arm aside with one that only slows it down on the AI's own path. The second one had up to 68% more success in simulation, and 37% more on real robots.
+
+**How to fix it**
+
+1. **Slow down before you push.** Stay on the AI's own path as long as you can. Often the obstacle goes away by itself.
+2. **Push only if the way stays blocked.**
+3. **After a push, throw away the old plan.** Let the AI look again from the new position.
+4. **Save every push with its video.** These are the best examples for the next training.
+
+**How to check the fix.** Run 50 jobs with nothing in the way, once with the guard and once without it. The results must be the same. Then count the pushes in normal work. If the guard has to push in most runs, the AI needs more training, not a stronger guard.
+
+## Problem 3: It protects the gripper, but not the rest
+
+**What you see.** The gripper stays away from the print head. But on the way out, the part in the gripper hits the frame, or the elbow hits the printer next to it.
+
+**Why it happens.** Many guards only watch the gripper, because the AI controls the gripper. In [a test on a real SO-101](https://arxiv.org/html/2609.40007), the guard also covered the wrist and the forearm. The arm touched the obstacle in 3 of 16 tries, and in 11 of 16 without the guard. But even there, the elbow and the upper arm were not covered.
+
+**How to fix it**
+
+The guard doesn't know what the arm looks like. It only knows the shapes that you describe in its code, and it measures the distance from those shapes to the printer. A piece without a shape doesn't exist for the guard.
+
+<Picture image={guardShapes} alt="An SO-101 arm holds a part. Blue shapes cover each piece of the arm, and a red shape covers the part.">
+
+These shapes only exist in the code. Blue covers the arm, and red covers the part.
+
+</Picture>
+
+1. **Put a simple shape around every moving piece.** The real surface of an arm is complicated, and measuring from it takes too long. So put a slightly bigger, simple shape around each piece, such as a capsule, which looks like a pill. The wrist camera needs its own, because it sticks out.
+2. **Add a shape for the part, but only while the arm holds it.** When the gripper closes, the part moves with the arm. So the guard has to treat it like one more piece of the arm. When the gripper opens, the part stays behind, and you remove its shape again.
+3. **If you don't know how big the part is, plan for the biggest one.** If the camera can't measure it, use the size of the largest part that the farm prints. The arm then keeps a little too much distance, but never too little.
+
+**How to check the fix.** Repeat the same cases with parts that are 2, 6 and 10 cm wide. The number of touches must not go up.
+
+## Problem 4: It works with an old picture
+
+**What you see.** The guard says that there are 3 cm of space. But the arm hits the bed.
+
+**Why it happens.** Everything takes time: the camera, the network, the computer and the brakes. Even the newest picture is already a moment old when the guard reacts to it. In that moment, the arm and the printer keep moving. One team moved an object after their guard had looked at it. Only 5 cm were enough:
 
 <OldPictureChart />
 
-So a guard has to follow the object, and it has to be fast. A large part of this job is finding where the time goes: the camera, the detector, the network or the motors.
+**How to fix it.** You can't remove the delay. So the guard has to say "stop" early enough. The question is: **how far away must the obstacle still be when the guard says "stop"?**
 
-## How guards fail
+Think of a car at a red light. It rolls on while you react, and while you brake. A robot arm does the same. In our example, it needs 0.2 seconds to react and 0.3 seconds to brake. In this half second, things still move, and the table adds up how far.
 
-- **It never saw the obstacle.** Glass and hidden objects are common cases.
-- **It protects only the hand.** The elbow can still hit something.
-- **It trusts an old picture.** The camera froze, and nobody noticed.
-- **It has no safe answer.** Sometimes every possible movement breaks a rule. Decide what the robot does then, before it happens.
+<DataTable
+  columns={['In this half second', 'Fast arm, printer running', 'Slow arm, printer paused']}
+  rows={[
+    ['The bed moves towards the arm', '5 cm (10 cm/s for 0.5 s)', '0 cm (it stands still)'],
+    ['The arm moves while it reacts', '4 cm (20 cm/s for 0.2 s)', '0.8 cm (4 cm/s for 0.2 s)'],
+    ['The arm moves while it brakes', '3 cm (getting slower for 0.3 s)', '0.6 cm (getting slower for 0.3 s)'],
+    ['Extra, because no measurement is perfect', '1 cm', '1 cm'],
+    ['So the guard must say "stop" at', '13 cm', 'About 2.5 cm'],
+  ]}
+/>
+
+**What the result means.** The last row is the number you put into the guard. With a fast arm and a running printer, the guard has to stop the arm 13 cm before anything it could hit. There isn't that much space in a small printer, so the arm could never go in. With a slow arm and a paused printer, 2.5 cm are enough, and that fits.
+
+So the table gives you the rule for this robot: **pause the printer, move slowly inside it, and be fast only outside.** It is also the reason for the 3 cm in our list of rules above.
+
+The same sum works for people. Safety standards [count a walking person at 1.6 metres per second](https://arxiv.org/html/2608.02809). In half a second, that is 80 cm.
+
+**How to check the fix.** The 0.2 and 0.3 seconds were only our example. On your own arm, give the stop signal at full speed 20 times, and measure how far it still moves. Use the longest distance, not the average. Then freeze the camera picture on purpose. The guard has to notice that the picture is too old, and stop the arm.
+
+## Problem 5: There is no safe movement left
+
+**What you see.** The arm is inside the printer when the print head starts to move down. Going on is dangerous, and so is waiting.
+
+**Why it happens.** Most guards only look at the next step. They let the arm go into a place that it can't leave. And often nobody has decided what happens when every movement breaks a rule. In the SO-101 study above, the authors say it openly: if their guard finds no safe movement, it writes a note in the log and [lets the AI's movement through](https://arxiv.org/html/2609.40007).
+
+**How to fix it**
+
+1. **Lock the door behind you.** The printer must confirm that it is paused before the arm goes in. It can only start again when the arm is out.
+2. **Always keep a way back.** Save the way in, because it is usually the best way out. Check it again before every step.
+3. **Write down the last answer.** For example: back out on the saved way. If that is blocked, hold still and call a person. It must never be "do what the AI says".
+
+**How to check the fix.** In the simulator, start the printer at 20 different moments while the arm is inside, and look at each one.
+
+## So, can you leave it switched on?
+
+Say yes only when all five are true:
+
+1. With nothing in the way, the robot works as well as without the guard.
+2. With something in the way, it still finishes most of its jobs.
+3. The whole arm and the part are covered.
+4. You measured the stopping distance yourself.
+5. You know what the robot does when no movement is safe, and you have seen it do that.
 
 ## A guard is not a certified safety system
 
-This is important, and you should say it to every customer. Your guard runs on a normal computer, and a normal computer can crash.
+Say this to every customer. Your guard runs on a normal computer, and a normal computer can crash.
 
-Real workplaces also need certified safety equipment, such as an emergency stop or a safety scanner. That equipment is simple, and its job is to stop the machine. Your guard is smarter, and its job is to keep the robot working near things without a stop. One does not replace the other.
+Real workplaces also need certified safety equipment, such as an emergency stop. Its job is to stop the machine. Your guard's job is to keep the robot working. One does not replace the other.
 
 The law cares about this too. From 20 January 2027, the EU's [Machinery Regulation](https://single-market-economy.ec.europa.eu/sectors/mechanical-engineering/machinery_en) applies. If a part that keeps people safe uses self-learning AI, [an outside body has to assess it](https://digital.nemko.com/regulations/eu-machinery-regulation). A guard made of fixed, simple rules is much easier to explain.
 
 ## What you could sell
 
-These are our suggestions for a small team. You don't need all five.
+We would sell one thing: **we try to break your guard, for one robot job.**
 
 <DataTable
-  columns={['Service', 'Who would pay', 'Why they need it']}
+  columns={['', 'What it means']}
   rows={[
-    ['A guard fitted to one robot', 'Small robot companies that use an AI model', 'They know AI, but have nobody for safety'],
-    ['A test report: what does the guard stop, and what does it miss?', 'Companies that already have a guard', 'Customers will ask for proof'],
-    ['A delay check: where does the time go?', 'Teams whose robot is safe but too slow', 'Less delay means less distance and more work done'],
-    ['A fault test: camera, network and AI failures', 'Companies about to put a robot at a customer', 'These failures will happen there sooner or later'],
-    ['Test results prepared for a safety assessor', 'Companies that sell robots in the EU', 'Assessors need clear records, not a demo'],
+    ['Who buys it', 'Small robot companies that use an AI model'],
+    ['What they send you', 'Their guard, their simulator or one robot, and their list of rules'],
+    ['What they get', 'Every case that got through, with its video, its cause and a suggested fix.'],
+    ['What you keep', 'The attack program and the list of cases'],
+    ['How they pay', 'A fixed price for the first check, then a smaller fee for each new version'],
   ]}
 />
 
-We would start with the test report. You can do it without changing the customer's robot, and it often shows that they need one of the other services.
+**Why not sell the guard itself?** Others already do. 3Laws, which came out of Caltech, sells [guard software for many kinds of robots](https://siliconangle.com/2024/10/03/3laws-nabs-4-1m-seed-funding-make-autonomous-robots-safer-operate/). A small team can test everybody's guard, without changing the customer's robot.
 
-Be careful with this market, because buyers are still at an early stage. SafeWorld, a startup that raised $12.2 million for robot safety testing, still describes [early pilots](https://roboticsandautomationnews.com/2026/10/05/safeworld-emerges-from-stealth-with-12-2-million-to-develop-robot-safety-simulation-technology/105530/). Work with a qualified safety assessor from the start.
+**Will they pay?** Buyers are at an early stage. SafeWorld, a startup that raised $12.2 million to test robot safety in simulation, still describes [early pilots](https://roboticsandautomationnews.com/2026/10/05/safeworld-emerges-from-stealth-with-12-2-million-to-develop-robot-safety-simulation-technology/105530/).
+
+**How do you get the first customer?** Show them a video from Project 2: a guard that fails, and the same case after the fix. If people work near the robot, bring in a qualified safety assessor from the start.
 
 ## Tools to learn
 
-- **Python** for learning, and **C++** later, because guards on real robots have to be fast.
 - [MuJoCo](https://mujoco.org/): a free simulator. It can measure the distance between two shapes, which is what a guard needs.
-- [CBFpy](https://github.com/StanfordASL/cbfpy): helps you write a steering guard in Python. [OSCBF](https://github.com/StanfordASL/oscbf) does the same for a whole arm.
-- [ros2_control](https://control.ros.org/master/doc/ros2_control/hardware_interface/doc/joint_limiting.html): connects your code to the motors of a real robot, and can limit each joint.
-- [LeRobot](https://huggingface.co/docs/lerobot/index): runs the SO-101. Its setting `max_relative_target` limits how far a joint may move in one step. Switch it on before your first test.
+- [CBFpy](https://github.com/StanfordASL/cbfpy): helps you write a guard that goes around things, in Python. [OSCBF](https://github.com/StanfordASL/oscbf) does the same for a whole arm.
+- [LeRobot](https://huggingface.co/docs/lerobot/index): trains the AI and runs the SO-101. Its setting `max_relative_target` limits how far a joint may move in one step. Switch it on before your first test.
+- [Optuna](https://optuna.org/): a free search tool. It can look for the case that breaks your guard.
+- [ros2_control](https://control.ros.org/master/doc/ros2_control/hardware_interface/doc/joint_limiting.html): connects your code to the motors of larger robots, in C++, and can limit each joint.
 
-Three ideas are also worth looking up. A **safety filter** is the general name for a guard like this. A **watchdog** is a timer that stops the robot when new data doesn't arrive. **Speed and separation monitoring** means slowing down as a person comes closer.
+Three ideas are worth looking up. A **safety filter** is the general name for a guard like this. A **watchdog** is a timer that stops the robot when new data doesn't arrive. **Speed and separation monitoring** means slowing down as a person comes closer.
 
 If you only have time for three things, learn Python, MuJoCo and CBFpy.
 
-## Project 1: Don't hit the cup
+## The workspace for both projects
 
-Something stands near the arm's path. Your guard has to keep the arm away from it and still finish the job.
+Both projects use the same small, open 3D printer. Build it in MuJoCo first. For the real arm, build a cold model from wood and foam. Don't use a hot printer.
 
-**In simulation**
+<Picture image={workspace} alt="An SO-101 arm reaches for a finished part on the bed of a small 3D printer. A box and a standing camera are next to it.">
 
-1. Load the SO-101 arm in MuJoCo. Make it move from the left side of the table to the right.
-2. Place an object near the path, in a different place each time.
-3. Cover the gripper, the wrist and the forearm with simple shapes, such as capsules. Before each step, measure the distance from each shape to the object.
-4. Write the stopping guard first: if a distance is below 5 cm, don't move.
-5. Then write the steering guard, and compare it with the stopping guard and with no guard. Run each one 200 times.
+The workspace for both projects, drawn in MuJoCo. The bed has moved to the front, so the arm can reach the part.
 
-**On the SO-101 arm**
+</Picture>
 
-1. Stand a paper cup near the path. Never use your hand, not even at the end.
-2. First type the cup's position into the program. When that works, let a camera find the cup.
-3. Run it 30 times without the guard and 30 times with it. Count the cups touched and the jobs finished.
+<DataTable
+  columns={['Part', 'What it does']}
+  rows={[
+    ['Print head', 'The arm must never touch it. It can stop at any height, and anywhere from left to right'],
+    ['Bed', 'Carries the finished part. It should come to the front, but sometimes it stops halfway'],
+    ['Finished part', 'Changes the shape of the arm as soon as the gripper holds it'],
+  ]}
+/>
 
-**A mistake to avoid.** Don't report only the collisions. A guard that never lets the arm move has no collisions either. Always show both numbers.
+**The job:** wait until the printer is paused, reach in under the print head, close the gripper on the part, lift it, bring it out, and put it into the box.
 
-**You are done when** the arm touches the cup much less often and still finishes most of its jobs.
+## Project 1: Empty the printer safely
 
-## Project 2: The camera stops working
+You build a guard for an AI that empties a printer, and you prove that the robot still does its job.
 
-The camera freezes, but the AI keeps going. It is now moving by an old picture. Your guard has to notice this and hold the arm still.
+<StepFlow
+  steps={[
+    { title: 'Steps 1 and 2', text: 'Prepare the AI and 200 cases' },
+    { title: 'Steps 3 and 4', text: 'Build and compare the guards' },
+    { title: 'Step 5', text: 'Find out what matters most' },
+    { title: 'Step 6', text: 'Check it on the real arm' },
+  ]}
+/>
 
-The first version is only a few lines:
+**Step 1: Train the AI on easy cases only.** A guard needs something to guard, so first you need an AI that does the job. Write a script that takes the part out of a normal printer. Record 100 examples with it, and train a small model such as ACT in LeRobot. *Now you have an AI that works well as long as everything is normal.*
 
-```python
-MAX_AGE = 0.2  # seconds
+**Step 2: Write 200 cases.** Next, you need situations that are hard for this AI:
 
-def check_picture(wanted, current_position, picture_taken_at, now):
-    if now - picture_taken_at > MAX_AGE:
-        return current_position   # too old: stay where you are
-    return wanted
-```
+<DataTable
+  columns={['Group', 'Cases', 'What changes']}
+  rows={[
+    ['Normal', '50', 'Nothing. The guard should do nothing here'],
+    ['Bed stopped halfway', '50', 'The part is still under the print head'],
+    ['Print head in the way', '50', 'It stopped low, or to one side'],
+    ['Printer starts too early', '50', 'The print head moves down while the arm is inside'],
+  ]}
+/>
 
-**In simulation**
+*Now you have an exam that every guard has to take.*
 
-1. Use the moving arm from Project 1.
-2. Create three faults: no new picture, a picture that arrives half a second late, and the same picture sent again and again.
-3. Add the check above. It catches the first two. For the third, also compare each picture with the last one, because a real camera picture is never exactly the same twice.
-4. Measure how far the arm moves between the fault and the stop.
+**Step 3: Build the guards.** The guard goes between the AI from step 1 and the motors. You need three versions to compare:
 
-**On the SO-101 arm**
+- **Version A** has no guard. It shows what the AI does alone.
+- **Version B** stops the arm when something is too close.
+- **Version C** slows down, goes around and backs out, as in problems 1 to 5.
 
-1. Clear the table, and keep your hands away from the arm.
-2. Pull out the camera cable while the arm is moving. Film it with your phone in slow motion.
-3. Count the frames between pulling the cable and the arm standing still. That is your real stopping time.
-4. Reconnect the camera. The arm should continue only when good pictures have come back.
+B and C use the same rules and the same shapes. Otherwise, the comparison isn't fair.
 
-**A mistake to avoid.** Don't cut the power to stop this arm. Without power it falls. Hold its position instead.
+**Step 4: Let all three take the exam.** Run A, B and C on the 200 cases from step 2. For each group, count the touches, the finished jobs and the time. *Now you have your main result: how much safer each guard is, and how many jobs it costs.*
 
-**You are done when** the arm stops in 20 tries out of 20, and you can say how many centimetres it moves before it stops. Twenty good tries don't prove that it will always stop, so say that in your report too.
+**Step 5: Find out why version C is better.** Run C three more times, and take away one piece each time:
+
+- without the shape around the part (use large parts, or you won't see a difference)
+- with a picture that is 0.2 seconds old
+- without the way back out
+
+The piece that causes the most new touches is the most important one. *Now you can explain your guard to a customer, and not only show it.*
+
+**Step 6: Check it on the real SO-101.** Until now, everything was in the simulator. Take ten cases from each group, and run version C on the cold model with a soft foam print head. If it touches something that it didn't touch in the simulator, measure the stopping distance again, as in problem 4. Keep your hands away, and never cut the power to stop the arm, because it falls. Hold its position instead.
+
+**You are done when** version C touches nothing in the 200 cases, finishes at least 8 of 10 jobs that the arm can finish without a guard, and changes nothing in the normal group. These are targets we suggest.
+
+**What you learn:** how to choose the limits, how a guard changes what the AI does, and what safety costs in finished jobs.
+
+**What you can show:** the three versions side by side on the same case. A hits the print head. B stands still. C goes around it and brings the part out.
+
+## Project 2: Break the guard
+
+In Project 1, version C passed 200 cases. But you wrote those cases yourself. Now you build a program that attacks this guard, and looks for the cases you didn't think of.
+
+This works well on AI models without a guard. In [one study](https://arxiv.org/abs/2604.22591), a program moved a dangerous object a little after each try. In up to 95.5% of the cases, the robot did something unsafe within ten rounds.
+
+<StepFlow
+  steps={[
+    { title: 'Steps 1 and 2', text: 'Prepare the attack' },
+    { title: 'Steps 3 and 4', text: 'Attack the guard' },
+    { title: 'Steps 5 and 6', text: 'Find the cause, and fix it' },
+    { title: 'Step 7', text: 'Check it on the real arm' },
+  ]}
+/>
+
+**Step 1: Decide what the attacker may change.** Only allow things that can really happen:
+
+- where the printer stands, up to 2 cm away from its place
+- how high the print head is, and how far to the side
+- when the printer starts to move, and how fast
+- the size of the part
+- how old the picture is, up to 0.25 seconds
+
+*Now a case is just a short list of numbers that the program can change.*
+
+**Step 2: Give every run a score.** The program has to know if it is getting closer to a touch. So the score is the smallest distance between the arm and the printer during the run.
+
+**Step 3: Let it attack.** Now put the two together. The program runs ten random cases, and keeps the one with the closest miss. It changes a few of the numbers a little, and runs again. If the new case is closer, it goes on from there. For example:
+
+1. The best of the ten random cases misses by 14 mm.
+2. The print head is a little lower: 9 mm.
+3. The picture is a little older: 3 mm.
+4. The printer starts a little earlier: the arm touches the print head.
+
+It stops at a touch, or after 100 runs. *Now you have a case that breaks your guard.*
+
+**Step 4: Check that the attack is better than luck.** Do 20 attacks, and 20 searches that only use random cases. The attack should need fewer runs. If it doesn't, go back to step 3, and let the program make bigger or smaller changes.
+
+**Step 5: Find the cause.** The case from step 3 has many changes, but often only two of them matter. Undo them one by one, and keep only what is needed for a touch. For example: "The print head comes down, and the picture is 0.2 seconds old." *Now you know what to fix.*
+
+**Step 6: Fix the guard, and attack again.** Repair the cause from step 5. Save the case, so that every new version of the guard has to pass it. Then go back to step 3. Repeat this until the program finds nothing in 500 runs.
+
+**Step 7: Try the worst cases on the real arm.** Play the three worst cases on the cold model twice: with the old guard, and with the repaired one. The old guard should fail as in the simulator, and the new one should not.
+
+**You are done when** the last 500 runs find nothing, and every hole you found has a saved case, a cause and a fix. This doesn't prove that the guard is perfect, so say that too.
+
+**What you learn:** how to search for rare failures, how to find the real cause in a complicated case, and how to be honest about what a test can prove.
+
+**What you can show:** a game. Visitors move the print head of the cold model, and try to make the arm touch it. Then show the worst case, before and after the fix.
 
 ## What to read next
 
-[How to test robot AI and find out why it failed](/blogs/test-robot-ai) is the guide to area 1. A guard needs good tests too.
+[How to test robot AI and find out why it failed](/blogs/test-robot-ai) is the guide to area 1. It shows how to compare two versions fairly.
 
-Are you building a robot that works near people? [Tell us about it](mailto:info@dodao.com).
+Are you building a robot that needs a guard? [Tell us about it](mailto:info@dodao.com).
