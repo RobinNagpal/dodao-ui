@@ -71,7 +71,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robot-safety-guard',
     title: 'How to build a safety guard around an AI robot model',
     summary:
-      "A guard is the code that checks every movement a robot's AI asks for before the motors get it. A short guide in simple English: how it works, how it fails, what you could sell, and two projects to build.",
+      "A guard is the code that checks every movement a robot's AI asks for before the motors get it. Can you leave it switched on? Five problems with guards, how to fix and check each one, a service you could sell, and two complete projects with an arm that empties a 3D printer.",
     topic: 'Robot safety',
     date: '2026-12-28',
     keyFigure: { value: '91%', label: 'of attempts without a collision once a guard was added, up from 23%, in a study published in 2026' },
