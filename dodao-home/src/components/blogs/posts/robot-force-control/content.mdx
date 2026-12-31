@@ -1,22 +1,20 @@
-import { TouchStudyChart } from './charts';
+import { BoxStudyChart, CrushedChart, TouchStudyChart } from './charts';
 
 <KeyPoints>
 
 - Most robot AI decides only where to move. Force control adds the second half: how hard to press when the robot touches something.
 - In one study with a real robot, a model that could feel finished 66% of its tries. A well-known model without touch finished 31%.
-- You don't always need an expensive sensor. Even a low-cost arm can feel a little, by noticing that it didn't get where it wanted to go.
+- This guide shows six problems with touch. Each one has a real case, a way to fix it, and a way to check the fix. After that come services you could sell, and two projects to build.
 
 </KeyPoints>
 
-This is the guide to area 5 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027). It explains what the work is, what you could sell, which tools to learn, and how to build the two projects.
+This is the guide to area 5 of our post on [what to focus on in robotics software](/blogs/robotics-software-focus-2027).
 
 ## What force control is
 
-Plug in a phone charger in the dark. You touch the phone, feel the edge of the socket, move a little to the side, and feel it slide in. You hardly need your eyes. And if it doesn't go in, you don't push with all your strength.
+Plug in a phone charger in the dark. You touch the phone, feel the edge of the socket, move a little to the side, and feel it slide in. And if it doesn't go in, you don't push with all your strength.
 
-Most robots can't do this. They get an order such as "move to this point", and they push until they arrive. If something is in the way, they push harder.
-
-Force control changes the order. It becomes "move down until you touch something, and then press gently".
+Most robots can't do this. They get an order such as "move to this point", and they push until they arrive. Force control changes the order. It becomes "move down until you touch something, and then press gently".
 
 <StepFlow
   steps={[
@@ -27,21 +25,15 @@ Force control changes the order. It becomes "move down until you touch something
   ]}
 />
 
-## Why isn't the right position enough?
-
-Because the robot never knows the position exactly. The camera is a little wrong, the arm is a little wrong, and the part is not quite where it was yesterday.
-
-For a box on a table, that doesn't matter. But researchers tested a robot that puts [a peg into a hole that is only 0.02 mm wider](https://arxiv.org/abs/2610.02811). When the robot controlled only its position, it worked in 22% of the tries at best. The peg touched the side of the hole, and the arm kept pushing until it was stuck. With a layer that reacts to contact, 36% to 58% worked, and the arm pressed less than half as hard.
-
-Another team built a robot AI that can feel, and compared it with well-known models on [five jobs with a real robot](https://arxiv.org/html/2603.15169v1):
+It makes a big difference. One team built a robot AI that can feel, and compared it with a well-known model on [five jobs with a real robot](https://arxiv.org/html/2603.15169v1):
 
 <TouchStudyChart />
 
-The biggest gain was in putting gears together. The smallest was in getting a plate out of sand, where even the better model failed in two out of three tries. Each number comes from only 20 tries, so read them as a rough guide.
-
-The same study has a warning. The team also took an older model and simply gave it the force numbers. It did no better than before: 17% against 18%. Having the numbers isn't enough. The robot also has to learn what to do with them.
+Each number comes from only 20 tries, so read them as a rough guide.
 
 ## How can a robot feel?
+
+We measure force in **newtons**. One newton is about the weight of 100 grams, or a bar of chocolate in your hand. There are four ways to measure it:
 
 <DataTable
   columns={['Method', 'How it works', 'Weak point']}
@@ -49,50 +41,145 @@ The same study has a warning. The team also took an older model and simply gave 
     ['A force sensor in the wrist', 'Measures every push and pull on the hand', 'Often too expensive for a low-cost arm'],
     ['Touch pads on the fingers', 'Show where and how hard the fingers press', 'They wear out, and each type is different'],
     ['Motor current', 'A motor that works harder uses more electricity', 'Friction in the gears hides a light touch'],
-    ['Position gap', 'The arm didn\'t get where it wanted to go, so something is pushing back', 'Needs careful measuring, and is not exact'],
+    ['Position gap', "The arm didn't get where it wanted to go, so something is pushing back", 'Needs careful measuring, and is not exact'],
   ]}
 />
 
-The last two are interesting for a small team, because they need only software. A method called [FACTR 2](https://arxiv.org/abs/2606.12406) records ten minutes of an arm moving freely. It learns how hard the motors normally work. When they work harder than that, the arm must be touching something. It was tested on an arm that costs about $2,500.
+The last two need only software. A method called [FACTR 2](https://arxiv.org/abs/2606.12406) records ten minutes of an arm that moves freely, and learns how hard the motors normally work. When they work harder than that, the arm must be touching something. It was tested on an arm that costs about $2,500.
 
-On the much cheaper SO-101, one builder [compared the signals from the motors](https://github.com/krishaanth5831/torque-tactile-sensing/blob/main/IDEAS.md). The current hardly changed when they pushed lightly. The position gap was the most useful signal. That is why Project 1 uses it.
+Below are six things that go wrong when a robot touches something.
 
-## Make the arm behave like a spring
+## Problem 1: The arm knows where to go, but not how hard to push
 
-Now the arm can feel. What should it do?
+**A real case.** Researchers let a robot put [a round peg into a hole](https://arxiv.org/abs/2610.02811) that was only 0.02 mm wider. An arm that only followed positions did it in 22% of the tries at best. In almost all failed tries, the peg was already in the hole, and then it got stuck.
 
-The most common answer is to make it act like a spring. Push a spring, and it gives way. Stop pushing, and it comes back. An arm that behaves like this can touch a table without breaking it, even if the table is 5 mm higher than expected.
+**Why it happens.** The camera is a little wrong, the arm is a little wrong, and the part is not quite where it was yesterday. For a box on a table, that doesn't matter. In a tight hole, the peg touches one side. The arm only sees that it has not arrived yet, so it pushes harder.
 
-This is the idea in code. The arm wants to press with 2 newtons, which is about the weight of 200 grams:
+**How to fix it**
 
-```python
-def next_height(height, felt, wanted=2.0):
-    error = wanted - felt                      # newtons
-    step = max(-0.5, min(0.5, 0.1 * error))    # millimetres, never more than 0.5
-    return height - step                       # pressing too little: go down
-```
+1. **Let the arm give way like a spring.** When something pushes back, the arm moves back a little. When the push stops, it returns.
+2. **Set a highest force.** When the arm reaches it, it stops, goes back, and tries again a little to the side.
 
-If the arm presses too little, it goes down a bit. If it presses too hard, it goes up. The limit of 0.5 mm stops it from jumping. The number 0.1 decides how strongly it reacts. If it is too high, the arm starts to shake. If it is too low, the arm reacts too slowly. A large part of this job is finding the right value for each task.
+In the study, an arm that gave way worked in 36% to 58% of the tries. It also pressed less than half as hard.
 
-## The AI is too slow for this
+**How to check the fix.** Write down two numbers for each try: if it worked, and the highest force. An arm that pushes very hard may also get the peg in, and damage it.
 
-An AI model needs time to look at a picture and decide. When metal touches metal, the force can become too high long before the next picture arrives.
+## Problem 2: The arm feels something that isn't there
 
-So you need two parts that work together:
+**A real case.** A team had [two large robot arms](https://forum.universal-robots.com/t/f-t-sensor-issues-understanding-ft-sensor-behaviour-on-ur10e/29107) that stood still, with nothing attached to them. The force should have been zero. But the number slowly went up, as far as 25 newtons. That is like a bag of 2.5 kg that nobody hung there. After that, the team kept its tests short.
 
-- **The slow part** is the AI. It looks and decides: "Put the plug in that socket."
-- **The fast part** is a small, simple program. It feels the contact and corrects the arm hundreds of times a second.
+**Why it happens.** The number of a force sensor changes slowly by itself, for example when the sensor gets warmer. This is called **drift**. The weight of the gripper counts too. When the wrist turns, this weight pulls in another direction.
 
-[Siemens](https://arxiv.org/html/2605.27461) needed something like this when people guided its packing robot to record examples. The arm expected 500 commands a second, far more than the guiding tool sent. So the team built software in between, which filled the gaps and kept the arm soft when it touched something.
+A cheap arm has the opposite problem. Its gears have a lot of friction, so a light push may not show up at all. One builder [measured this on an SO-101](https://github.com/krishaanth5831/torque-tactile-sensing/blob/main/IDEAS.md). The motor current hardly changed under light pushes. The gap between where the arm wanted to be and where it was showed them much better.
 
-Joining these two parts is where much of the hard work is. What happens if the AI says "go down", but the fast part feels a wall? Somebody has to decide that, test it, and set a limit that neither part can break.
+**How to fix it**
 
-## What can go wrong
+1. **Set the force to zero just before each touch.** The arm must stand still in the air when you do this.
+2. **Tell the arm how heavy the gripper is**, and what it is holding.
+3. **On a cheap arm, measure in both directions.** Because of friction, the number is different on the way down and on the way up.
 
-- **Friction looks like touch.** The gears in a cheap arm are stiff, so a light push may not show up at all.
-- **It notices too late.** In [a simulated SO-101 test](https://github.com/mgierlach/contact-rich-manipulation) with egg cartons and fruit, the damage was done while the gripper was closing. Feeling the object afterwards didn't help.
-- **It pushes harder when it is stuck.** Always set a highest force. When the arm reaches it, it has to stop, go back and try another way.
-- **Every part is different.** A setting that is perfect for one plug can break another one.
+**How to check the fix.** Let the arm stand still for ten minutes, and see how much the number changes. Then hang a full half-litre bottle of water on it. The force should go up by about 5 newtons.
+
+## Problem 3: It feels the touch, but too late
+
+**A real case.** In [a simulator project](https://github.com/mgierlach/contact-rich-manipulation), an SO-101 picked up egg cartons, bags of crisps and fruit. It had touch sensors in its fingertips. But with a simple program, these sensors didn't save the eggs:
+
+<CrushedChart />
+
+**Why it happens.** The objects broke while the gripper was still closing. When the arm knew how soft an object was, it was too late.
+
+An AI model is also too slow to help here. [One robot AI with a sense of touch](https://arxiv.org/html/2603.15169v1), tested on jobs such as pressing a bottle and cleaning a vase, makes about 15 decisions a second. Its force sensor measures 300 times a second. So between two decisions, the sensor sends about 20 numbers that the AI has not seen yet. When two hard things touch, the force can become too high in this short time.
+
+**How to fix it**
+
+1. **Use two parts.** The AI is the slow part. It decides: "Put the plug in that socket." A small, simple program is the fast part. It feels the touch, and corrects the arm hundreds of times a second.
+2. **Let the fast part win.** If the AI says "go down" and the fast part feels too much force, the arm stops.
+3. **Go slowly before the touch,** and start with a light grip. Press harder only if the object slips.
+
+**How to check the fix.** Touch the same object at three different speeds, and write down the highest force in the first moment. If it is over your limit, the arm is still too fast.
+
+## Problem 4: The arm starts to shake
+
+**A real case.** Somebody [asked for help in a robot forum](https://dof.robotiq.com/discussion/2213). Their arm had to touch a surface and press on it. But when it touched the surface, it started to shake, two or three times a second. So they changed two settings:
+
+- **Gain** decides how strongly the arm reacts when the force is wrong. They made it very low.
+- **Damping** decides how quickly the arm slows down. They made it high.
+
+The shaking stopped. But now the arm moved towards the surface very slowly.
+
+**Why it happens.** Put your finger on a kitchen scale, and try to hold it at 200 grams. If the scale shows less, you press a little more. If it shows more, you press a little less. An arm does the same, many times a second.
+
+- **If the arm reacts too strongly, it shakes.** It feels a little too much force, and jumps up from the table. Now it feels nothing, so it comes down fast and hits the table. It feels too much force again, and jumps up again.
+- **If the arm reacts too weakly, it is slow.** It doesn't shake, but every correction is tiny. This is what the person in the forum got in the end.
+
+A hard table makes the shaking worse. If the arm moves down by less than a millimetre, the force already goes up a lot. On a sponge, the same movement changes almost nothing.
+
+**How to fix it**
+
+1. **Start with a weak reaction, and make it stronger step by step.** When the arm begins to shake, go back to about half.
+2. **Limit every movement.** For example, let the arm move half a millimetre at most for each correction. Then it can't jump away from the table.
+3. **Put something soft in between,** such as a rubber fingertip. Then the force grows more slowly, and the arm has time to react.
+
+**How to check the fix.** Press for ten seconds on the hardest surface that you will use, and then on the softest. The force must become steady on both.
+
+## Problem 5: The AI gets the force numbers, but ignores them
+
+**A real case.** A robot learned [to lift boxes](https://arxiv.org/abs/2502.17432). Then the researchers gave it boxes that it had never seen. After it had lifted one, they knocked it down, to see if the robot would lift it again:
+
+<BoxStudyChart />
+
+In another study, the force numbers alone [didn't help at all](https://arxiv.org/html/2603.15169v1). The same model finished 18% of its tries without them, and 17% with them.
+
+**Why it happens.** Most of the time, the arm touches nothing, and the force is close to zero. So the AI learns that the pictures are enough.
+
+**How to fix it**
+
+1. **Blur the pictures at the start of the training.** Then the AI has to use the force. Make the pictures sharp again, step by step. The team with the boxes did this.
+2. **Let people feel the force when they record.** In [a study with a key and a lock](https://arxiv.org/abs/2603.30042), some people only felt that the controller shook. Others felt from which side the push came. The robot that learned from the second group worked in 9 of 10 tries, and the other one in 6 of 10. Its highest force was 25 newtons, not 66.
+
+**How to check the fix.** Set all force numbers to zero, and test the robot again. If it is just as good as before, it never used them.
+
+## Problem 6: It works in the simulator, but not on the real arm
+
+**A real case.** In 2026, [5,000 developers](https://www.intrinsic.ai/blog/posts/ai-for-industry-challenge) joined a contest to plug in cables with a robot. They built their programs in a simulator, and the best teams then used a real arm. The movements worked well there too. The touching was much harder:
+
+- **The click was missing.** A real plug snaps in with a small click. The simulator didn't show this.
+- **The force was hard to copy.** Without measurements from a real arm, the simulator could only help up to a point.
+- **Real cables bend and fall anywhere.** One team was very good at plugging in, but the last cable often lay in the way of the next plug.
+
+Another study shows how big the difference can be. A robot had to put [a round peg into a very tight hole](https://arxiv.org/abs/2610.02811). In the simulator, it worked in 75% of the tries. On the real arm, it was between 36% and 58%.
+
+**Why it happens.** A simulator is good at movement, but touch is much harder to calculate:
+
+- **Hard things are a little soft.** In MuJoCo, [every touch is a bit soft](https://mujoco.readthedocs.io/en/stable/overview.html#softness-and-slip). So the force doesn't jump up as fast as it does with real metal.
+- **Friction is only a number that you choose.** On a real part, it changes with dust, oil and wear.
+- **You only see what you have built.** If you don't build a click, there is no click. If your cable can't bend, it is never in the way.
+
+**How to fix it**
+
+1. **Use the simulator for the movement.** Choose the final force settings on the real arm.
+2. **Measure your real parts.** Push a plug in on top of a kitchen scale, and read how many grams it needs. Put this number into the simulator.
+3. **Build what is missing.** For a click, let the force go up, and then suddenly drop.
+4. **Change the friction, the hardness and the position from try to try.** Then the robot doesn't get used to only one value.
+5. **Start carefully on the real arm.** Move slowly, and set a very low highest force. Raise both step by step.
+
+**How to check the fix.** Do the same 20 tries in the simulator and on the real arm. Compare how often it worked, and also the highest force. If the numbers are far apart, correct the simulator first. More training will not help before that.
+
+## Why a program can't do this alone
+
+In the contest with the cables, all of the top ten teams used AI to find the parts. But for pushing the plug in, nine of the ten used rules written by people.
+
+<DataTable
+  columns={['Problem', 'What a program can do', 'What a person has to do']}
+  rows={[
+    ['1. Gets stuck', 'Stop at the highest force, and try again', 'Decide how much force the part can take'],
+    ['2. False feeling', 'Set the force to zero before each touch', 'Check it with a known weight'],
+    ['3. Too late', 'Correct the arm hundreds of times a second', 'Choose the speed and the first grip'],
+    ['4. Shaking', 'Notice that the force goes up and down', 'Find the right setting for each surface'],
+    ['5. Ignored force', 'Blur the pictures during training', 'Record examples with a good feeling for force'],
+    ['6. Simulator', 'Try many kinds of friction', 'Measure the real parts, and see what is missing'],
+  ]}
+/>
 
 ## What you could sell
 
@@ -134,7 +221,7 @@ The SO-101 has no touch sensor. But when something pushes back, a joint can't qu
 1. Press the simulated arm onto a flat surface. Ask the simulator for the true force.
 2. Do this 100 times, with light and strong presses. Write down the gap and the force each time.
 3. Draw them on a chart. You should see something close to a straight line, and that line is your touch sensor.
-4. Use the `next_height` function above to hold 2 newtons. Then raise the surface slowly by 5 mm. The arm should follow it.
+4. Let the arm hold 2 newtons. If it presses too little, it goes down a bit. If it presses too hard, it goes up a bit. Then raise the surface slowly by 5 mm. The arm should follow it.
 
 **On the SO-101 arm**
 

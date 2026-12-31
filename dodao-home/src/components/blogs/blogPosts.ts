@@ -59,7 +59,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robot-force-control',
     title: 'How to teach a robot how hard to press',
     summary:
-      'Most robot AI knows where to move, but not how hard to press. A short guide in simple English: how a robot can feel, how it should react, what you could sell, and two projects to build.',
+      'Most robot AI knows where to move, but not how hard to press. Six problems with touch, each with a real case and a way to fix it, a service you could sell, and two projects to build.',
     topic: 'Force control',
     date: '2026-12-29',
     keyFigure: {
