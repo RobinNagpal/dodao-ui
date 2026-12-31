@@ -35,7 +35,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robot-training-data',
     title: 'How to clean training data for robots',
     summary:
-      'Robots learn by copying recorded examples, including the bad ones. Should you delete those, repair them, or record more? Eight problems with training data, each with a real case and a way to fix it, a service you could sell, and two complete projects with an arm that lays a cable into clips.',
+      'Robots learn by copying recorded examples, including the bad ones. Should you delete those, repair them, or record more? Eight problems with training data, each with a real case and a way to fix it, a service you could sell, and two complete projects with an arm that changes batteries.',
     topic: 'Robot training data',
     date: '2026-12-29',
     keyFigure: {

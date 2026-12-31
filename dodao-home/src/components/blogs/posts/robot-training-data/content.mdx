@@ -1,11 +1,11 @@
-import workspace from '@/images/blogs/cable-workspace.webp';
+import workspace from '@/images/blogs/battery-workspace.webp';
 import { CleaningMethodsChart, HandVideoChart, NewPeopleChart, RepairChart, SomethingMovedChart, TargetedExamplesChart } from './charts';
 
 <KeyPoints>
 
 - Robots learn by copying recorded examples. If the robot is bad, the examples are often the reason.
 - Deleting bad examples can make the robot worse. Often it is better to repair them, or to record the ones that are missing.
-- This guide shows eight problems with training data. Each one has a real case, a way to fix it, and a way to check the fix. After that come a service you could sell, and two complete projects with an SO-101 arm that lays a cable into clips.
+- This guide shows eight problems with training data. Each one has a real case, a way to fix it, and a way to check the fix. After that come a service you could sell, and two complete projects with an SO-101 arm that changes batteries.
 
 </KeyPoints>
 
@@ -13,21 +13,25 @@ This is the guide to area 3 of our post on [what to focus on in robotics softwar
 
 ## The job we use as an example
 
-Cars and machines are full of cables. Before they go in, somebody lays them out on a board and presses them into holders. [Much of this work is still done by hand](https://resources.altium.com/p/automation-and-robotics-in-wire-harness-assembly).
+Hospitals have small heart monitors that patients carry around. For each patient, a nurse [puts in two AA batteries and checks that the lights flash](https://staffnet.southernhealth.ca/wp-content/uploads/Inpatient-Telemetry.pdf). Afterwards somebody takes the batteries out again and cleans the monitor. One hospital group in Miami needed [hundreds of these battery changes every week](https://www.philips.com/about/news-and-insights/case-study/monitoring-solutions-can-help-jackson-health-system-reduce-its-carbon-footprint).
 
-Imagine that you teach a robot arm to do it:
+Recycling companies do only the first half. EU rules say that [batteries have to be taken out](https://www.legislation.gov.uk/eudr/2012/19/annex/VII/division/1/adopted) of the old devices they collect.
 
-<Picture image={workspace} alt="An SO-101 arm holds an orange cable above a white board. The cable already lies in two of four blue clips. One camera is on the wrist and one is on a stand.">
+In this guide, a robot arm does it:
 
-The arm presses the cable into four clips. Two are done, and the third is next.
+<Picture image={workspace} alt="An SO-101 arm holds a battery above a white device with two battery slots. One slot is empty and shows its spring. A tray holds new batteries, and a box holds old ones. One camera is on the wrist and one is on a stand.">
+
+Both old batteries are out, and one new one is in. When the second one is in the right way round, the light goes on.
 
 </Picture>
 
-This is hard to program step by step, because a cable bends a little differently every time. So people guide the arm through the job 200 times, and an AI model learns from the recordings. It works on some boards and fails on others. Is the data the reason?
+This is harder than it looks, because a spring pushes against the battery. In [a well-known study](https://arxiv.org/abs/2304.13705), a robot put a battery into a remote control. The spring pushed the remote away, so the robot needed a second arm to hold it. Our robot has only one.
+
+Every device is also a little different, so you can't write down each movement. Instead, a person guides the arm through the job many times, and an AI model learns from the recordings. If the robot then fails, the recordings are often the reason.
 
 ## What training data is
 
-One recording of the job is called an **example**. It holds the camera pictures, the position of every joint, and the time of each measurement. Often it also has an instruction, such as "lay the cable into all four clips".
+One recording of the job is called an **example**. It holds the camera pictures, the position of every joint, and the time of each measurement. Often it also has an instruction, such as "change the batteries".
 
 The model copies everything it sees. If the person often stopped to think, the robot learns to stop.
 
@@ -98,7 +102,11 @@ You may not notice any of this. In [a two-minute test on an SO-101](https://gith
   rows={[
     ['The person waited before they started', 'To wait too', 'Repair: cut the pause out'],
     ['The person often held the block near its top', 'To hold it there too, so the grip is weak', 'Record better ones'],
-    ['The person looked at the arm, not at the camera picture', "Little, because the robot can't see what the person saw", 'Remove, and look only at the camera picture'],
+    [
+      'The person looked at the arm, not at the camera picture',
+      "Little, because the robot can't see what the person saw",
+      'Remove, and look only at the camera picture',
+    ],
     ['The instruction is wrong', 'To do something else than you ask', 'Repair: write the right instruction'],
     ['The person made a mistake and corrected it', 'How to save the job', 'Keep'],
   ]}
@@ -193,14 +201,14 @@ Nothing else was changed in the AI or the arm.
 
 **Why it happens.** People record what is easy. They put the object in the same comfortable place again and again, and the robot already knows that place.
 
-They also look too much at the moment of touching. In [a large simulator study](https://arxiv.org/abs/2612.05635), 74% to 95% of the failures happened while the arm moved freely from one contact to the next. In our cable job, that is the way from one clip to the next.
+They also look too much at the moment of touching. In [a large simulator study](https://arxiv.org/abs/2612.05635), 74% to 95% of the failures happened while the arm moved freely from one contact to the next. In our battery job, that is the way from the tray to the slot.
 
 **How to fix it**
 
 1. **Test everywhere, not only in the easy places.** Write down the place and the result of each try.
 2. **Put the first picture of every try next to each other.** Mark which ones worked. Often you can see the problem at once.
 3. **Are there few examples where it fails?** Record two or three right there, each one a little different.
-4. **Are there many examples, and it still fails?** Then don't record more. Something is wrong with the ones you have, so go back to problems 3, 4 and 5.
+4. **Are there many examples, and it still fails?** Then don't record more. Something is wrong with the ones you have. Look for long waits, for people who do the job in different ways, and for things that always appear together.
 
 **How to check the fix.** Do the same test again, in the same places. The bad places must get better, and the good ones must stay good.
 
@@ -212,7 +220,7 @@ They also look too much at the moment of touching. In [a large simulator study](
 
 In shops, other objects hid the hand, and the program lost it.
 
-**Why it happens.** A person has five fingers and a flexible wrist. An SO-101 has a simple gripper and five joints to move it. It can't reach every position that a hand can. In this study, the gripper ended up 3.6 cm away from its target on average. That may be fine for a box, but not for a clip.
+**Why it happens.** A person has five fingers and a flexible wrist. An SO-101 has a simple gripper and five joints to move it. It can't reach every position that a hand can. In this study, the gripper ended up 3.6 cm away from its target on average. That may be fine for a box, but not for a battery slot.
 
 **How to fix it**
 
@@ -257,7 +265,7 @@ We would sell the answer to one question: **is your data the reason that your ro
   rows={[
     ['Who buys it', 'Small robot companies that recorded their own examples, and are not happy with the robot'],
     ['What they send you', 'Their recordings, their training settings, and a way to test: a simulator, or some hours with the robot'],
-    ['What they get', 'A list that says keep, repair or remove, with a reason. The test results for sets A to D. A plan for the next 50 recordings'],
+    ['What they get', 'A list that says keep, repair or remove, with a reason. The test results before and after cleaning. A plan for the next 50 recordings'],
     ['What you keep', 'The checking program, and your list of faults'],
     ['How they pay', 'A fixed price for the first check, then a smaller fee for each new batch'],
   ]}
@@ -265,7 +273,7 @@ We would sell the answer to one question: **is your data the reason that your ro
 
 Sometimes the data is fine, and the problem is somewhere else. Say so. It saves the customer from paying for 100 useless recordings.
 
-**Why not sell a checking tool?** Free ones exist. [One of them](https://github.com/RoboticsData/score_lerobot_episodes) gives every LeRobot recording a score for blurry pictures, shaky movements and more. But a score doesn't prove that the robot gets better, as problem 6 shows. The proof is what you sell.
+**Why not sell a checking tool?** Free ones exist. [One of them](https://github.com/RoboticsData/score_lerobot_episodes) gives every LeRobot recording a score for blurry pictures, shaky movements and more. But a score doesn't prove that the robot gets better. In the simulator test above, the best tool for finding bad recordings made almost the worst robot. So the proof is what you sell.
 
 **Why not sell recordings?** Mecka says it already sells [more than $100 million a year](https://techcrunch.com/2026/12/08/robotics-startup-mecka-raises-126m-at-1-4b-valuation-just-2-months-after-last-round/). A small team can't win against that.
 
@@ -279,124 +287,253 @@ Sometimes the data is fine, and the problem is somewhere else. Say so. It saves 
 - [LeRobot](https://huggingface.co/docs/lerobot/index): records examples, stores them in a common format, and trains models. Its tool [lerobot-edit-dataset](https://huggingface.co/docs/lerobot/using_dataset_tools) can delete recordings and correct instructions.
 - [LeRobot's recording of corrections](https://huggingface.co/docs/lerobot/hil_data_collection): the robot works alone, you take over when it is about to fail, and only your correction is saved.
 - [LeRobot's dataset viewer](https://huggingface.co/spaces/lerobot/visualize_dataset): shows a recording with its pictures and numbers in your browser.
-- [MuJoCo](https://mujoco.org/): a free simulator. Its [flexible parts](https://mujoco.readthedocs.io/en/stable/XMLreference.html#body-flexcomp) include cables that bend and twist.
-- [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) and [mink](https://github.com/kevinzakka/mink), for problem 8. The first finds a hand in a picture. The second works out which joint angles put the gripper there.
+- [MuJoCo](https://mujoco.org/): a free simulator. A [joint](https://mujoco.readthedocs.io/en/stable/XMLreference.html#body-joint) can have a spring, so you can build a battery slot in it.
+- [MediaPipe](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) and [mink](https://github.com/kevinzakka/mink), for learning from videos of a hand. The first finds a hand in a picture. The second works out which joint angles put the gripper there.
 
 Four ideas are worth looking up. **Imitation learning** is learning by copying examples. **Data curation** means choosing and repairing them. **Coverage** is how well they spread over everything that can happen. **DAgger** is learning from a person who corrects the robot's own mistakes.
 
 If you only have time for three things, learn Python, LeRobot and MuJoCo.
 
+## Why these two projects
+
+You understand these problems best when you make the recordings yourself. Both projects use the same job, changing batteries.
+
+- **Project 1 cleans your recordings.** You find the mistakes, repair them, and test if the robot gets better.
+- **Project 2 makes the job harder.** The device slides, moves, or is new, and you find out what to record next.
+
 ## The workspace for both projects
 
-Both projects use the board from the picture above. Build it in MuJoCo first. For the real arm, use a wooden board, four printed clips and a phone charging cable.
+Both projects use the picture from the start of this guide. Build it in MuJoCo first, and then 3D-print it for the real arm.
 
 <DataTable
   columns={['Part', 'What it does']}
   rows={[
-    ['Board', 'Can be moved and turned, so no two jobs are the same'],
-    ['Clips', 'Open at the top. The cable has to be pressed all the way in'],
-    ['Cable', 'Bends differently every time, and can slip out of the gripper'],
-    ['Two cameras', 'One sees the whole board. The one on the wrist sees the clip, until the gripper hides it'],
+    ['Three devices', 'Each has two battery slots. The size, the colour and the place of the slots are different'],
+    ['Spring', 'Sits at one end of each slot. The flat end of the battery goes there. The spring holds the battery, and it pushes back'],
+    ['Light', 'Is on only if both batteries are in, and the right way round'],
+    ['Tray and box', 'New batteries come from the tray. Old ones go into the box'],
+    ['Two cameras', 'One sees the whole table. The one on the wrist sees the slot from close up'],
   ]}
 />
 
-**The job:** take the cable, bring it over the next clip, press it in, let go, and go on. The instruction says if the arm should fill two clips or all four.
+**The job:** the instruction says "take out" or "change". For "take out", both old batteries go into the box, as in recycling. For "change", two new ones go in after that, as in the hospital. A person has already opened the cover.
 
-Two hints. Let the arm hold the cable just behind the clip, or the gripper will be in the way. And a simulated clip doesn't snap shut, so let your code fix the cable in place once it is pressed in far enough.
+Always change both batteries. Old and new ones in the same device [can get too hot and burst](https://webharvest.gov/peth04/20041016150643/http://www.cpsc.gov/cpscpub/pubs/5088.html).
 
-## Project 1: Keep, repair or remove?
+**The light tells you if it worked.** But if the arm puts an old battery back, the light may go on too. So also check that both old ones are in the box.
 
-You build a program that decides what to do with every example, and you let the robot prove that it was right.
+**Tips for the real arm**
+
+- **Print two small fingertips with a groove.** The normal fingers close like a "V", so a round battery can slip out.
+- **Give the fingers space.** Leave about 2 cm free on both sides of each battery, and a gap under its middle.
+- **Put the side with the springs close to the arm.** The spring end goes in first, and the arm can tilt the battery more easily there.
+- **Let go in two steps.** Only one finger of the SO-101 moves. So open it a little, move the arm a few millimetres to the side, and then open it fully.
+- **Be safe.** Use normal AA batteries, never lithium packs. If one is the wrong way round, take it out at once, because it can burst too.
+
+## Project 1: Teach the arm to change a battery
+
+A robot learns by copying recordings. If the recordings have mistakes, the robot copies the mistakes too. In this project you write a small program that finds the mistakes in your recordings. We call it the **checker**. Then you train robots with and without it, and see if the checker made the robot better.
 
 <StepFlow
   steps={[
-    { title: 'Steps 1 and 2', text: 'Record 200 examples with known faults' },
-    { title: 'Steps 3 and 4', text: 'Build the checker, and test it' },
-    { title: 'Steps 5 and 6', text: 'Train four robots, and compare them' },
-    { title: 'Step 7', text: 'Check it on the real arm' },
+    { title: 'Steps 1 to 3', text: 'Make 200 recordings, some with mistakes' },
+    { title: 'Steps 4 and 5', text: 'Write the checker, and test it' },
+    { title: 'Steps 6 and 7', text: 'Train robots, and compare them' },
+    { title: 'Step 8', text: 'Do it on the real arm' },
   ]}
 />
 
-**Step 1: Record 200 examples in the simulator.** Write a script that does the job, with the board in a new place each time. Half of the examples are fine. The others get a fault that also happens in real life:
+**Step 1: Choose one way to do the job.** There are many ways to change a battery. If your recordings show different ways, the robot mixes them up. So choose one way, and always do it like this.
+
+Taking an old battery out:
+
+1. Hold the battery in the middle.
+2. Push it towards the spring. The spring gets shorter, and now there is a small gap at the other end.
+3. Lift the end with the gap first. Then pull the whole battery out.
+
+Putting a new battery in:
+
+1. Hold the battery in the middle, and tilt it. The end that goes to the spring points down.
+2. Push this end against the spring, until there is room for the other end.
+3. Lay the other end down, and let go. Now the spring holds the battery.
+
+You do the same with your hand when you change the batteries of a TV remote.
+
+**Step 2: Let the arm do it in the simulator.** Write a small program that moves the arm through these steps, one after the other. Fix the device near the middle of the table.
+
+The arm will not always stop at exactly the right point. So find out how big a mistake can be before the battery no longer goes in:
+
+1. Let the arm put the battery in 1 mm too far to the left, then 2 mm, then 3 mm, until it fails.
+2. Do the same to the right, to the front and to the back.
+3. Aim at the middle of the area that works.
+
+Here is an example. The battery still goes in when the arm is 1 mm too far to the left, or 4 mm too far to the right. Then aim 1.5 mm to the right. Now a small mistake to either side does no harm.
+
+_Now you have an arm that can change batteries in the simulator, without any AI._
+
+**Step 3: Make 200 recordings, some with mistakes.** First save one picture from each camera. You need it later, to see if a camera has moved. Then let your program do the job 200 times, with three different devices, and record everything.
+
+Put mistakes into 90 of the recordings on purpose. People make the same mistakes when they record. But here you know where each one is, so you can test later if the checker finds it.
+
+In 20 more, let the battery slip, and let the arm pick it up again. This is not a mistake, because the arm still finishes the job.
 
 <DataTable
-  columns={['Group', 'Examples', 'What is in it', 'Right answer']}
+  columns={['What happens in the recording', 'How many', 'What the robot learns from it', 'What to do']}
   rows={[
-    ['Good', '80', 'Nothing is wrong', 'Keep'],
-    ['Corrected', '20', 'The cable slips, and the arm picks it up again', 'Keep'],
-    ['Long pause', '25', 'The arm stands still for no reason', 'Repair'],
-    ['Wrong clock', '25', 'The pictures are 0.3 seconds late', 'Repair'],
-    ['Wrong instruction', '25', 'It says four clips, but the arm fills two', 'Repair'],
-    ['Half pressed', '15', 'The cable is not all the way in', 'Remove'],
-    ['Hidden clip', '10', 'No camera sees the clip', 'Remove'],
+    ['Everything is fine', '90', 'How to do the job', 'Keep'],
+    ['The battery slips, and the arm picks it up again', '20', 'What to do when something slips. This is useful', 'Keep'],
+    ['The arm waits two seconds before it starts', '20', 'To wait too', 'Repair: cut the wait out'],
+    ['The pictures are 0.3 seconds late', '20', 'To close the gripper at the wrong moment', 'Repair: move the pictures back in time'],
+    ['The instruction says "change", but the arm only takes the batteries out', '20', 'To stop in the middle of the job', 'Repair: write "take out"'],
+    ['A new battery is the wrong way round, so the light stays off', '10', 'To put batteries in the wrong way', 'Remove'],
+    ['The camera on the stand has moved by 3 cm', '10', 'To reach for the wrong place', 'Remove'],
+    ['The arm lifts the end at the spring first', '10', 'A second way to do the job, which mixes it up', 'Remove'],
   ]}
 />
 
-**Step 2: Hide the answers.** Save the right answers in a separate file. Use 50 examples to build the checker. The other 150 are its exam. _Now you have data with faults, and you know the truth about each one._
+So there are three groups:
 
-**Step 3: Build the checker.** It asks four questions about every example:
+- **Keep (110 recordings):** the arm does the job, and the recording is fine.
+- **Repair (60 recordings):** the arm moves well, but something in the file is wrong: a wait at the start, late pictures, or the wrong instruction. You can correct a file on the computer. Nobody has to record it again.
+- **Remove (30 recordings):** the arm does the job in a wrong way, or the camera is in the wrong place. You can't correct that afterwards, so the robot should not learn from it.
 
-1. Does the gripper close at the same moment in the pictures and in the numbers? If not, move the times.
-2. How many clips are filled in the last picture? If the cable is only halfway in, remove the example. If the number doesn't match the instruction, correct the instruction.
-3. Does the arm stand still for long? If the cable slipped just before, keep it. If not, cut the pause out.
-4. Does at least one camera see the clip while the arm presses? If not, remove the example.
+Write down the group and the mistake for each recording. This is your answer list.
 
-Choose all limits, such as how long a pause may be, on the 50 examples only.
+_Now you have 200 recordings, and you know the right answer for each one._
 
-**Step 4: Give the checker its exam.** Run it on the other 150, and compare its answers with the file from step 2. Look at the corrections first, because removing them does harm. _Now you know how good your checker is, but not yet if it helps the robot._
+**Step 4: Write the checker.** It is a program that finds the mistakes and also repairs them. You don't repair anything by hand. The checker looks at one recording at a time, and asks six questions:
 
-**Step 5: Train four robots.** Run the checker on all 200 examples, and build the sets A to D from problem 6. If it makes no mistakes, A has 200 examples, B and C have 100, and D has 175: the 100 good ones and 75 repaired ones. Train a small model such as ACT on each set, three times. ACT can't read sentences, so give it the instruction as a number: 2 or 4.
+1. **Is the instruction right?** Look at the last picture. If both slots are empty, the job was "take out". If both are full, it was "change". If the instruction says something else, the checker writes the right one.
+2. **Is the light on?** Ask this only if there are new batteries in the slots. If the light is off, remove the recording.
+3. **Has the camera moved?** Compare the first picture with the one that you saved in the beginning. If the table is in a different place in the picture, remove the recording.
+4. **Are the pictures late?** Find the moment when the gripper closes, once in the pictures and once in the numbers of the joints. If the pictures are 0.3 seconds late, the checker moves them back by 0.3 seconds.
+5. **Does the arm wait for long?** If the battery slipped just before, keep the recording, because the arm is solving a problem. If nothing happened, the checker cuts the wait out.
+6. **Which end of the old battery came up first?** If it was the end at the spring, remove the recording.
 
-**Step 6: Compare them.** Test every robot on the same 200 new boards. Count a job as done only if the right number of clips is filled. _Now you have your main result: what removing brings, and what repairing brings on top._
+Sometimes the checker will not be sure. Then it shows you the video, and you decide. This is the only part that a person does.
 
-**Step 7: Check it on the real SO-101.** Let two people record 40 examples each, without telling them about the checker. Now the faults are real, and nobody knows the answers. So watch every example that the checker wants to change, and count how often you agree. Then train A and D, and compare them on 30 boards.
+Use only 50 of the 200 recordings while you write the checker. You need the others for the test.
 
-**You are done when** D does better than the other three, and the checker keeps at least 9 of 10 corrections. These are targets we suggest. If D isn't better, leave out one repair at a time, and find the one that does harm. That is a useful result too.
+**Step 5: Test the checker.** Now give it the other 150 recordings, which it has never seen. Compare its answers with your answer list.
 
-**What you learn:** how to find faults in recordings, and why a good checker can still make a bad robot.
+Look closely at the recordings where the battery slips. They look like mistakes, so a checker often wants to remove them. But the robot needs them, or it will not know what to do when a battery slips.
 
-**What you can show:** the four robots side by side on the same board. Then a game: play a recording, and let visitors choose keep, repair or remove, before the program shows its answer.
+_Now you know how many mistakes your checker finds. You don't know yet if this makes the robot better._
 
-## Project 2: What should we record next?
+**Step 6: Train four robots and compare them.** All four use the same arm and the same AI model. Only the recordings they learn from are different:
 
-Project 1 works with the examples you have. This one finds the ones you don't have. You build a program that tells people what to record, and you race it against recording at random.
+<DataTable
+  columns={['Robot', 'What it learns from', 'Recordings']}
+  rows={[
+    ['A', 'Everything, with all the mistakes', '200'],
+    ['B', '110 of the 200, chosen by luck. Some of them have mistakes', '110'],
+    ['C', 'Only the "keep" group. Everything with a mistake is thrown away', '110'],
+    ['D', 'The "keep" group, and the 60 recordings that the checker repaired', '170'],
+  ]}
+/>
+
+The numbers are for a checker that makes no mistakes. Yours will be a little different.
+
+Why do you need robot B? C learns from fewer recordings than A, and that alone can change the result. B has the same number as C, but nobody chose them. So if C is better than B, the reason is your checker, and not the number of recordings.
+
+Use ACT, a small AI model that learns by copying. It can't read, so give it a number for the instruction: 0 for "take out" and 1 for "change". Train each robot three times, because the result is a little different every time.
+
+Then let every robot do the same 200 new tries in the simulator. A try counts only if both old batteries are in the box. For "change", the light must also be on.
+
+This is how you read the result:
+
+- **C is better than B:** your checker found the right recordings. If they are the same, choosing by luck is just as good.
+- **D is better than C:** repairing is better than throwing away.
+- **D is better than A:** all the work was worth it.
+
+**Step 7: See how a robot learns the wrong thing.** A robot doesn't know what is important in a picture. You can see this with a small test:
+
+1. Make 40 new recordings. The black device always gets "take out", and the white device always gets "change".
+2. Train a robot on them.
+3. Now ask for the opposite. Show it the black device, and say "change".
+
+If the robot only takes the batteries out, it looked at the colour and not at your instruction. To repair this, add ten recordings of the opposite: black with "change", and white with "take out". Then train and test again.
+
+**Step 8: Do it on the real SO-101.** Start with an easy device that has only one slot, and fix it to the table. Two people guide the arm by hand, and each makes 40 recordings. This time, don't put any mistakes in. They will happen without your help.
+
+Then run the checker. There is no answer list now, so watch every recording that it wants to repair or remove. Count how often it is right. At the end, train one robot on all recordings and one on the cleaned ones. Let both do the same 30 tries, and see which one changes more batteries.
+
+**You are done when** robot D is better than the other three, and the checker keeps at least 9 out of 10 recordings where the battery slips. We suggest these targets, they are not a standard. If D is not better, one of your repairs may do harm. Leave out one kind of repair at a time and train again, until you find it.
+
+**What you learn:** which mistakes happen in recordings, how to find and repair them, and how to prove that it helped.
+
+**What you can show:** a device with a dark light. The arm changes the batteries, and the light goes on.
+
+## Project 2: A device that slides, moves, or is new
+
+The robot from Project 1 only knows a device that is fixed in the middle of the table. In real life, devices stand anywhere, and they slide away. So the robot needs more recordings. But recording is slow, so you can't record everything. In this project you find out which recordings help most.
 
 <StepFlow
   steps={[
-    { title: 'Steps 1 and 2', text: 'Train a first robot on easy examples' },
-    { title: 'Steps 3 and 4', text: 'Map where it fails, and predict it' },
-    { title: 'Steps 5 and 6', text: 'Choose new examples, and race' },
-    { title: 'Step 7', text: 'Check it on the real arm' },
+    { title: 'Steps 1 and 2', text: 'Make the job harder, and see where the robot fails' },
+    { title: 'Steps 3 and 4', text: 'Record what is missing, and see if it helps' },
+    { title: 'Step 5', text: 'Learn a new device from a video of your hand' },
+    { title: 'Step 6', text: 'Do it on the real arm' },
   ]}
 />
 
-**Step 1: Write down what can change.** For this job, take three things: where the board is, how far it is turned, and how the cable lies at the start. Allow only positions that the arm can reach. _Now every situation is a short list of numbers._
+**Step 1: Make the job harder.** Take the best robot from Project 1. Let it try each of these four levels 50 times in the simulator:
 
-**Step 2: Train the first robot.** Record 100 good examples the way people do it, with the board nearly straight and in the middle. Train ACT on them. _Now you have a robot that is good at the easy boards._
+<DataTable
+  columns={['Level', 'What changes', 'Why it is hard']}
+  rows={[
+    ['1. New place', 'The device stands anywhere that the arm can reach', 'The robot has only seen it in the middle'],
+    ['2. Loose device', 'The device is not fixed to the table', 'It slides away when the arm pushes or pulls'],
+    ['3. Moving device', 'The device stands on a plate that turns slowly', 'The slot moves while the arm is on its way'],
+    ['4. New device', 'A fourth device, with the slots in another place', 'The robot has never seen it'],
+  ]}
+/>
 
-**Step 3: Draw the map.** Test this robot on 300 boards, spread evenly over everything that can change. Draw a dot for each one, with the position of the board from left to right, and its angle from bottom to top. Make it green if the robot did the job, and red if not. Then add the 100 examples. You should see green around them, and red further away.
+The robot will fail often. That is fine, because now you want to see where it fails.
 
-**Step 4: Predict the result.** For each of the 300 boards, measure how far it is from the three most similar examples. You can't add centimetres and degrees, so first turn every number into a value from 0 to 1. Choose a limit on 150 boards: closer means success, further away means failure. Then check it on the other 150.
+**Step 2: Find out where it fails.** For every failed try, write down three things:
 
-Be careful with this number. If the robot fails on 8 of 10 boards, a program that always says "it will fail" is right 8 times out of 10. Yours has to be clearly better than that. _Now you can say where the robot will fail, before it moves._
+- the level
+- where the device was standing
+- what went wrong first: holding the old battery, pulling it out, picking up a new one, or putting it in
 
-**Step 5: Let the program choose the next 20.** It takes the board that is furthest from all examples and puts it on the list. Then it counts that board as recorded, and looks for the next one. So the 20 boards don't all end up in the same corner.
+Also save the first camera picture of every try. Put the good tries on one side of the screen and the failed ones on the other. Often you can see what the failed ones have in common. For example, the device is always far on the left.
 
-**Step 6: Race.** Start three times from the robot of step 2, and add 20 examples in each round:
+_Now you have a list of the places where your robot fails._
 
-- **Same as before:** the board is nearly straight
-- **Random:** the board is anywhere
-- **Chosen:** the boards from step 5
+**Step 3: Make 20 new recordings for these places.** Start with levels 1 to 3, and look at the place where the robot fails most often. Do you already have recordings like it?
 
-Train and test after each round, for three rounds. Draw the success of all three as lines. _Now you can see how many recordings a good plan saves._
+- **Only a few, or none:** the robot never learned this. Make two or three recordings there, and then go to the next place, until you have 20.
+- **Many:** more recordings will not help. Watch the old ones, because something is wrong with them.
 
-**Step 7: Check it on the real SO-101.** Put a printed marker on the board, so that the camera can measure where it is. Record 40 easy examples. Then the screen tells you how to place the board for each new one, for example: "Turn it 30 degrees to the left." Record 20 chosen and 20 random examples, train one robot with each, and compare them on the same 30 boards.
+If the device slides, show the robot what a careful person does. Pull slowly, and wait until the device stands still.
 
-**You are done when** the chosen examples reach the same success as the random ones with at least a third fewer recordings, and your prediction beats the simple guess from step 4. These are targets we suggest.
+**Step 4: Find out if choosing really helps.** Maybe any 20 recordings help just as much. To find out, make three copies of your robot, and give each copy 20 different new recordings:
 
-**What you learn:** how to plan recordings, and how to know in advance where a robot will fail.
+- **Copy 1 gets more of the same:** the device is fixed in the middle.
+- **Copy 2 gets a mix, chosen by luck:** levels 1 to 3, in any place.
+- **Copy 3 gets the recordings that you chose** in step 3.
 
-**What you can show:** let a visitor turn the board. The screen turns green or red before the arm moves. Then everybody sees if the program was right.
+Train all three, and test them on levels 1 to 3. Do this three times, so that each copy gets 60 new recordings in the end. Before each round, look again where copy 3 fails, and choose the next 20 there.
+
+Then draw a line for each copy. It shows how often the robot succeeds after 20, 40 and 60 recordings. _Now you can see how many recordings you save if you choose them well._
+
+**Step 5: Teach it a new device with a video of your hand.** Now comes level 4, the device that the robot has never seen. Making recordings with the arm is slow, but filming your hand is fast. There is one problem: your hand has five fingers, and the arm has only a simple gripper. So the video can show the arm the way to the slot, but not how to hold and push the battery.
+
+1. Film your hand 50 times while it changes the batteries in the new device.
+2. Use MediaPipe to find your hand in the pictures, and turn its path into a path for the arm. Use only the part until just before the hand touches the battery.
+3. Make ten recordings with the arm. They show the last part: holding, pushing and letting go.
+4. Train one robot on the videos and these ten recordings. Train another one on 20 recordings with the arm, and no video.
+
+If both are equally good, the videos saved you half of the slow work.
+
+**Step 6: Do it on the real SO-101.** Go through the levels in the same order. For the moving device, put the device on a round plate that spins, such as a cake stand or a "lazy Susan" from the kitchen. Turn it slowly by hand while the arm is working. For the new device, let somebody else choose one. Then let copy 2 and copy 3 do the same 30 tries, and compare them.
+
+**You are done when** two things are true. Copy 3 gets as good as copy 2 with at least a third fewer recordings. And the robot can change the batteries in a device that slides. We suggest these targets, they are not a standard.
+
+**What you learn:** how to find out what is missing in your recordings, and how to record only what helps.
+
+**What you can show:** a visitor turns the plate while the arm is working. The arm still finds the slots, and the light goes on.
 
 ## What to read next
 
