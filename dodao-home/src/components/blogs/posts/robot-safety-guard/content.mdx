@@ -6,7 +6,7 @@ import { GuardStudyChart, OldPictureChart, UnfinishedJobsChart } from './charts'
 
 - A safety guard is ordinary code that checks every movement the AI asks for, before the motors get it.
 - Adding one is easy. The hard question is whether you can leave it switched on.
-- This guide shows five problems with guards, how to fix and check each one, a service you could sell, and two complete projects with an SO-101 arm that empties a 3D printer.
+- This guide shows six problems with guards, how to fix and check each one, a service you could sell, and two complete projects with an SO-101 arm that empties a 3D printer.
 
 </KeyPoints>
 
@@ -42,7 +42,7 @@ It works. Researchers tested π0.5, a well-known robot model, in a simulator wit
 
 <GuardStudyChart />
 
-But look at the last bar. Even with the guard, almost half of the tries ended with a collision or an unfinished job. Below are five things that can still go wrong.
+But look at the last bar. Even with the guard, almost half of the tries ended with a collision or an unfinished job. Below are six things that can still go wrong.
 
 ## First, write down the rules
 
@@ -164,15 +164,40 @@ The same sum works for people. Safety standards [count a walking person at 1.6 m
 
 **How to check the fix.** In the simulator, start the printer at 20 different moments while the arm is inside, and look at each one.
 
+## Problem 6: The power goes out halfway
+
+**What you see.** At night, the power goes out for a moment. The arm was inside the printer, with the part half off the bed. The SO-101 has no brakes, so it falls onto the bed. In the morning, somebody opens the printer, and the loose part falls out. Or the next print starts while the arm is still inside.
+
+**Why it happens.** A guard checks movements. But it is a program, so it stops when its computer stops. And most teams only ask, "Will this movement hit something?" They don't ask, "What if everything stops right now?" The answer changes during the job:
+
+<DataTable
+  columns={['The power goes out when', 'What can happen', 'What helps']}
+  rows={[
+    ['The arm is outside, and the gripper is empty', 'The arm sinks down, and hits nothing', 'Keep the space under it free'],
+    ['The arm is under the print head', 'It falls onto the bed. Later, a new print starts with the arm inside', 'The printer stays locked after a restart'],
+    ['The part is half off the bed', 'It looks stuck, but it falls when somebody touches it', 'A note that says so'],
+  ]}
+/>
+
+**How to fix it**
+
+1. **Find the dangerous moments.** In the simulator, stop the job at every second, and look at what falls and what gets hit. In [one study](https://arxiv.org/abs/2608.05313), a simulated arm dropped its object at random moments, to compare which path does the least harm.
+2. **Make them shorter.** Do everything you can before the arm goes in. For example, check first that the box is empty and in its place.
+3. **Check before you start one.** Is the network working? Is nobody near the printer? If not, wait outside. A small backup battery gives the arm time to come out.
+4. **Leave a note.** Save every step before the robot does it. After a restart, the robot must not simply continue. It tells a person: "Printer 3. The arm is inside, and the part is half loose. Don't start the printer."
+
+**How to check the fix.** Do the same test in the simulator again, and stop the job at every second. The arm must not hit the print head, and the printer must never start with the arm inside. Then restart the computer of the real robot once in the middle of a job. The arm must stay still until a person says that it can go on, and the note must match what you see.
+
 ## So, can you leave it switched on?
 
-Say yes only when all five are true:
+Say yes only when all six are true:
 
 1. With nothing in the way, the robot works as well as without the guard.
 2. With something in the way, it still finishes most of its jobs.
 3. The whole arm and the part are covered.
 4. You measured the stopping distance yourself.
 5. You know what the robot does when no movement is safe, and you have seen it do that.
+6. You know what happens if the power goes out in the middle of the job.
 
 ## A guard is not a certified safety system
 
@@ -215,6 +240,13 @@ Three ideas are worth looking up. A **safety filter** is the general name for a 
 
 If you only have time for three things, learn Python, MuJoCo and CBFpy.
 
+## Why these two projects
+
+You only understand these six problems when you have seen them happen. So both projects use the job from this guide. A 3D printer has little space, parts that move, and a finished part that changes the shape of the arm. All six problems can happen there.
+
+- **Project 1 builds the guard.** You solve problems 1 to 5 in one guard, and then cut the power for problem 6.
+- **Project 2 attacks it.** You wrote the test cases for Project 1 yourself, so you may have missed something. This project looks for what you missed.
+
 ## The workspace for both projects
 
 Both projects use the same small, open 3D printer. Build it in MuJoCo first. For the real arm, build a cold model from wood and foam. Don't use a hot printer.
@@ -244,8 +276,8 @@ You build a guard for an AI that empties a printer, and you prove that the robot
   steps={[
     { title: 'Steps 1 and 2', text: 'Prepare the AI and 200 cases' },
     { title: 'Steps 3 and 4', text: 'Build and compare the guards' },
-    { title: 'Step 5', text: 'Find out what matters most' },
-    { title: 'Step 6', text: 'Check it on the real arm' },
+    { title: 'Steps 5 and 6', text: 'Find out what matters most, then cut the power' },
+    { title: 'Step 7', text: 'Check it on the real arm' },
   ]}
 />
 
@@ -283,9 +315,11 @@ B and C use the same rules and the same shapes. Otherwise, the comparison isn't 
 
 The piece that causes the most new touches is the most important one. *Now you can explain your guard to a customer, and not only show it.*
 
-**Step 6: Check it on the real SO-101.** Until now, everything was in the simulator. Take ten cases from each group, and run version C on the cold model with a soft foam print head. If it touches something that it didn't touch in the simulator, measure the stopping distance again, as in problem 4. Keep your hands away, and never cut the power to stop the arm, because it falls. Hold its position instead.
+**Step 6: Cut the power in the simulator.** Version C checks movements, but it can't help when everything is off, as in problem 6. Take one normal job, and run it again and again. Each time, switch off the motors one second later. Write down what the arm hits, and where the part ends up. Then add two things: the printer stays locked until the arm is out, and a saved note says where the job stopped. *Now you know which moments are dangerous, and what the robot tells the next person.*
 
-**You are done when** version C touches nothing in the 200 cases, finishes at least 8 of 10 jobs that the arm can finish without a guard, and changes nothing in the normal group. These are targets we suggest.
+**Step 7: Check it on the real SO-101.** Until now, everything was in the simulator. Take ten cases from each group, and run version C on the cold model with a soft foam print head. If it touches something that it didn't touch in the simulator, measure the stopping distance again, as in problem 4. Keep your hands away, and never cut the power to stop the arm, because it falls. Hold its position instead.
+
+**You are done when** version C touches nothing in the 200 cases, finishes at least 8 of 10 jobs that the arm can finish without a guard, and changes nothing in the normal group. After a power cut at any second, the printer stays locked, and the note is right. These are targets we suggest.
 
 **What you learn:** how to choose the limits, how a guard changes what the AI does, and what safety costs in finished jobs.
 

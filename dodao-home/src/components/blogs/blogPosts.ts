@@ -23,7 +23,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'test-robot-ai',
     title: 'How to test robot AI and find out why it failed',
     summary:
-      'A team has trained a new version of the AI that controls its robot. Should it replace the old one? Five problems that lead to the wrong answer, how to fix and check each one, a service you could sell, and two complete projects with an arm that pulls a broken drive out of a rack.',
+      'A team has trained a new version of the AI that controls its robot. Should it replace the old one? Six problems that lead to the wrong answer, how to fix and check each one, a service you could sell, and two complete projects with an arm that pulls a broken drive out of a rack.',
     topic: 'Testing robot AI',
     date: '2026-12-29',
     keyFigure: {
@@ -35,7 +35,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robot-training-data',
     title: 'How to clean training data for robots',
     summary:
-      'Robots learn by copying recorded examples, including the bad ones. Should you delete those, repair them, or record more? Five problems with training data, how to fix and check each one, a service you could sell, and two complete projects with an arm that lays a cable into clips.',
+      'Robots learn by copying recorded examples, including the bad ones. Should you delete those, repair them, or record more? Eight problems with training data, each with a real case and a way to fix it, a service you could sell, and two complete projects with an arm that changes batteries.',
     topic: 'Robot training data',
     date: '2026-12-29',
     keyFigure: {
@@ -59,7 +59,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robot-force-control',
     title: 'How to teach a robot how hard to press',
     summary:
-      'Most robot AI knows where to move, but not how hard to press. A short guide in simple English: how a robot can feel, how it should react, what you could sell, and two projects to build.',
+      'Most robot AI knows where to move, but not how hard to press. Six problems with touch, each with a real case and a way to fix it, a service you could sell, and two projects to build.',
     topic: 'Force control',
     date: '2026-12-29',
     keyFigure: {
@@ -71,7 +71,7 @@ export const blogPosts: BlogPost[] = [
     slug: 'robot-safety-guard',
     title: 'How to build a safety guard around an AI robot model',
     summary:
-      "A guard is the code that checks every movement a robot's AI asks for before the motors get it. Can you leave it switched on? Five problems with guards, how to fix and check each one, a service you could sell, and two complete projects with an arm that empties a 3D printer.",
+      "A guard is the code that checks every movement a robot's AI asks for before the motors get it. Can you leave it switched on? Six problems with guards, how to fix and check each one, a service you could sell, and two complete projects with an arm that empties a 3D printer.",
     topic: 'Robot safety',
     date: '2026-12-28',
     keyFigure: { value: '91%', label: 'of attempts without a collision once a guard was added, up from 23%, in a study published in 2026' },

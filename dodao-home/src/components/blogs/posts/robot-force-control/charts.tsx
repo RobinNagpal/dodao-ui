@@ -35,3 +35,43 @@ export function TouchStudyChart() {
     />
   );
 }
+
+export function CrushedChart() {
+  return (
+    <RowChart
+      title={
+        <>
+          Simple touch crushed <Finding>almost as many objects</Finding> as no touch.
+        </>
+      }
+      legend={[{ tone: 'highlight', label: 'Crushed', description: 'Share of simulated tries in which the arm broke the object' }]}
+      rows={[
+        { label: 'No touch', tone: 'neutral', value: 20.7, display: '20.7%' },
+        { label: 'Touch, simple program', tone: 'highlight', value: 20, display: '20.0%' },
+        { label: 'Touch, learned by trying', tone: 'highlight', value: 11.7, display: '11.7%' },
+      ]}
+      max={25}
+      source="Source: contact-rich-manipulation, a project on GitHub (mgierlach), read December 2026. The same 300 objects for each version. The last one was trained three times."
+    />
+  );
+}
+
+export function BoxStudyChart() {
+  return (
+    <RowChart
+      title={
+        <>
+          Force numbers helped, but only special training <Finding>made the robot really use them</Finding>.
+        </>
+      }
+      legend={[{ tone: 'highlight', label: 'Lifted again', description: 'Share of 30 tries in which the robot lifted a new box a second time' }]}
+      rows={[
+        { label: 'Pictures only', tone: 'neutral', value: 13.3, display: '4 of 30' },
+        { label: 'Pictures and force', tone: 'highlight', value: 53.3, display: '16 of 30' },
+        { label: 'The same, with special training', tone: 'highlight', value: 90, display: '27 of 30' },
+      ]}
+      max={100}
+      source="Source: FACTR, Table I (arXiv 2502.17432, February 2025), real robot."
+    />
+  );
+}

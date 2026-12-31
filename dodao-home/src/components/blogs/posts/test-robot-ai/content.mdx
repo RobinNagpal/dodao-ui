@@ -4,7 +4,7 @@ import { SmallChangeChart } from './charts';
 <KeyPoints>
 
 - A team has trained a new version of the AI that controls its robot. It scores higher than the old one. Should it go to the customers?
-- A higher score is not enough to say yes. This guide shows five problems that lead to the wrong answer, and how to fix and check each one.
+- A higher score is not enough to say yes. This guide shows six problems that lead to the wrong answer, and how to fix and check each one.
 - It ends with one service you could sell, and two complete projects on an SO-101 arm that pulls a broken hard drive out of a rack.
 
 </KeyPoints>
@@ -22,7 +22,7 @@ Imagine that you make such a robot. You test two versions of its AI on the same 
 - **The old version** pulls out the right drive in 156 cases.
 - **The new version** does it in 172 cases.
 
-The team wants to send the new version to every customer tonight. Should they? These two numbers can't tell you. Here are five reasons.
+The team wants to send the new version to every customer tonight. Should they? These two numbers can't tell you. Here are six reasons.
 
 ## Problem 1: The score changed, but not because of the AI
 
@@ -139,6 +139,37 @@ Asking an AI model isn't enough yet. In [one study](https://arxiv.org/html/2611.
 
 **How to check the fix.** Break something on purpose, and let a colleague find it this way, as in Project 2.
 
+## Problem 6: The score stays good while the arm wears out
+
+**What you see.** You ship the new version, and for months, the robot works well. Then, within a few days, it misses the pull tab again and again. Nobody has changed the AI.
+
+**Why it happens.** The AI is fine, but the arm is not. This is a hardware problem: after thousands of movements, the small gears in the elbow wear down and its screws can loosen, so the joint gets a little looser every week. The gripper then lands in the wrong place. The AI sees this in the camera and corrects it, and the drive still comes out.
+
+Think of a car that pulls to the left. You steer a little to the right, and you still arrive on time. But the fault keeps growing, and one day you can't correct it any more. These numbers are only an example:
+
+<DataTable
+  columns={['Month', 'The arm is off by', 'The AI corrects', 'Drives pulled out']}
+  rows={[
+    ['1', '0 mm', '0 mm', '86%'],
+    ['3', '3 mm', '3 mm', '86%'],
+    ['5', '6 mm', '6 mm', '85%'],
+    ['6', '9 mm', '6 mm, its limit', '40%'],
+  ]}
+/>
+
+The score looks fine until month 5. The correction shows the problem in month 3. Engineers call this **fault masking**: the correction hides the fault.
+
+The end can come quickly. In [one simulation study](https://arxiv.org/html/2605.16056), a robot whose elbow had lost 30% of its strength and movement still finished 42.5% of its tasks. When it had lost 50%, it finished none. And AI is getting better at correcting: [another method](https://arxiv.org/abs/2609.37334) raised success by more than 30 points on each of two real arms. That is useful, but it can also hide a worn arm for longer.
+
+**How to fix it**
+
+1. **Measure the correction, not only the score.** In every job, compare where the joints say the gripper is with where the camera sees it. Save this gap.
+2. **Look at it over weeks.** One big gap can be an accident. A gap that grows every week is a warning.
+3. **Find the limit in the simulator.** Make the elbow a little looser each time, until the robot fails. Plan the repair well before that point.
+4. **Check the gap after the repair.** It should be small again. If it isn't, you repaired the wrong thing. For example, the camera may have moved.
+
+**How to check the fix.** In the simulator, let 20 arms wear out slowly, and keep 20 healthy. The warning has to come before the score falls, and the healthy arms must not cause one.
+
 ## So, do we ship it?
 
 Say yes only when all four are true:
@@ -148,7 +179,7 @@ Say yes only when all four are true:
 3. Nothing on the "must never happen" list happened.
 4. The real arm agrees with the simulator.
 
-If you can't tell, run more cases. Even after a yes, start with one or two robots, and keep the old version ready.
+If you can't tell, run more cases. Even after a yes, start with one or two robots, and keep the old version ready. Then keep watching the gap from problem 6.
 
 ## What you could sell
 
@@ -179,6 +210,13 @@ We would sell one thing: **a release check for one robot job.**
 - [pytest](https://docs.pytest.org/): runs all your saved cases with one command.
 
 Three ideas are worth looking up: **regression test** (does everything still work?), **fault injection** (breaking something on purpose) and **system identification** (making a simulator move like the real arm). If you only have time for three things, learn Python, MuJoCo and LeRobot.
+
+## Why these two projects
+
+The six problems come down to two questions: "Is the new version really better?" and "Why did the robot fail?" Each project answers one of them, with the drive robot from this guide.
+
+- **Project 1 answers the first question.** You compare two versions fairly, count what was fixed and what was broken, and pick the best saved copy. These are problems 1 to 4.
+- **Project 2 answers the second question.** You find the real cause of a failure, and notice a worn arm before it fails. These are problems 5 and 6.
 
 ## The robot for both projects
 
@@ -319,9 +357,18 @@ That last sentence is what a customer pays for, because it saves them from recor
 
 So the list grows with every failure. Next time, the program names this cause at once, and a version that fails this case doesn't ship.
 
-**Step 7: Do it on the real arm.** First record five healthy runs, and adjust the simulator until both arms move alike. Then create 20 failures, four of each cause. Stop a jammed pull after two seconds, before the motors get hot.
+**Step 7: Warn before the robot fails.** So far, the program only works after a failure. But the third question from step 4 can also warn you early, as in problem 6:
 
-**You are done when** the program is right in 32 of the 40 single failures and 6 of the 10 double ones, and says "I don't know" in 8 of the 10 unknown ones. After you add the cable, it names it in 8 of 10 new runs. These are targets we suggest.
+1. In the simulator, add 0.3 degrees of error to the elbow after every 10 jobs, until the robot fails.
+2. In every job, save the gap between where the joints say the gripper is and where the camera sees it.
+3. Do this with ten arms. Use five of them to choose the gap at which the program gives a warning.
+4. Check this limit on the other five, and on five healthy arms.
+
+If the score falls as soon as the gap grows, your AI doesn't correct the error. Then the score alone is warning enough.
+
+**Step 8: Do it on the real arm.** First record five healthy runs, and adjust the simulator until both arms move alike. Then create 20 failures, four of each cause. Stop a jammed pull after two seconds, before the motors get hot.
+
+**You are done when** the program is right in 32 of the 40 single failures and 6 of the 10 double ones, and says "I don't know" in 8 of the 10 unknown ones. After you add the cable, it names it in 8 of 10 new runs. The wear warning comes before the score falls, and never for a healthy arm. These are targets we suggest.
 
 **What you learn:** what a robot has to record, how to find an unknown cause in a recording, and how to use a simulator as proof.
 
